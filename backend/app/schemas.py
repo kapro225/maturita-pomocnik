@@ -1,0 +1,51 @@
+from pydantic import BaseModel, Field
+
+
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=6, max_length=200)
+
+
+class OkruhIn(BaseModel):
+    nazev: str = Field(min_length=1, max_length=200)
+
+
+class OkruhPatch(BaseModel):
+    nazev: str | None = Field(default=None, min_length=1, max_length=200)
+    poradi: int | None = None
+
+
+class OkruhOut(BaseModel):
+    id: int
+    nazev: str
+    poradi: int
+    pocet: int
+    umim: int
+    problem: int
+
+
+class OtazkaIn(BaseModel):
+    nazev: str = Field(min_length=1, max_length=500)
+
+
+class OtazkaPatch(BaseModel):
+    nazev: str | None = Field(default=None, min_length=1, max_length=500)
+    umim: bool | None = None
+    problem: bool | None = None
+    poradi: int | None = None
+
+
+class OtazkaOut(BaseModel):
+    id: int
+    okruh_id: int
+    nazev: str
+    poradi: int
+    umim: bool
+    problem: bool
+    ma_pdf: bool
+    pdf_nazev: str | None

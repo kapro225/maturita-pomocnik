@@ -1,0 +1,97 @@
+from fastapi.testclient import TestClient
+
+PDF = b"%PDF-1.4\n%test\n"
+
+
+def new_client(app):
+    return TestClient(app)
+
+
+def test_requires_login(client):
+    client.cookies.clear()
+    assert client.get("/api/okruhy").status_code == 401
+
+
+def test_register_and_login(app):
+    c = new_client(app)
+    assert c.post("/api/register", json={"username": "anna", "password": "heslo123"}).status_code == 201
+    c.cookies.clear()
+    assert c.post("/api/login", json={"username": "anna", "password": "spatne"}).status_code == 401
+    assert c.post("/api/login", json={"username": "anna", "password": "heslo123"}).status_code == 200
+    assert c.get("/api/me").json() == {"username": "anna"}
+
+
+def test_duplicate_username(client):
+    r = client.post("/api/register", json={"username": "KAREL", "password": "jineheslo"})
+    assert r.status_code == 409
+
+
+def test_new_account_gets_templates_copied(seeded):
+    c = new_client(seeded)
+    c.post("/api/register", json={"username": "nova", "password": "heslo123"})
+    okruhy = c.get("/api/okruhy").json()
+    assert [o["nazev"] for o in okruhy] == ["ICT1"]
+    assert okruhy[0]["pocet"] == 2
+
+
+def test_accounts_are_isolated(seeded):
+    a = new_client(seeded)
+    a.post("/api/register", json={"username": "aaa", "password": "heslo123"})
+    okruh_a = a.get("/api/okruhy").json()[0]["id"]
+    otazka_a = a.get(f"/api/okruhy/{okruh_a}/otazky").json()[0]["id"]
+    a.put(f"/api/otazky/{otazka_a}/pdf", files={"file": ("a.pdf", PDF, "application/pdf")})
+
+    b = new_client(seeded)
+    b.post("/api/register", json={"username": "bbb", "password": "heslo123"})
+    assert b.get(f"/api/okruhy/{okruh_a}/otazky").status_code == 404
+    assert b.get(f"/api/otazky/{otazka_a}").status_code == 404
+    assert b.get(f"/api/otazky/{otazka_a}/pdf").status_code == 404
+    assert b.patch(f"/api/otazky/{otazka_a}", json={"umim": True}).status_code == 404
+    assert a.get(f"/api/otazky/{otazka_a}").json()["ma_pdf"] is True
+
+
+def test_okruh_and_otazka_flow(client):
+    okruh = client.post("/api/okruhy", json={"nazev": "SQL"}).json()
+    otazka = client.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "Joins"}).json()
+    assert otazka["ma_pdf"] is False
+
+    client.patch(f"/api/otazky/{otazka['id']}", json={"umim": True})
+    client.patch(f"/api/otazky/{otazka['id']}", json={"problem": True})
+
+    sql = next(o for o in client.get("/api/okruhy").json() if o["nazev"] == "SQL")
+    assert sql["pocet"] == 1
+    assert sql["umim"] == 1
+    assert sql["problem"] == 1
+
+
+def test_pdf_upload_replaces_old_file(client, tmp_path):
+    okruh = client.post("/api/okruhy", json={"nazev": "ICT2"}).json()
+    oid = client.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "SQL"}).json()["id"]
+
+    assert client.get(f"/api/otazky/{oid}/pdf").status_code == 404
+
+    client.put(f"/api/otazky/{oid}/pdf", files={"file": ("a.pdf", PDF, "application/pdf")})
+    second = client.put(
+        f"/api/otazky/{oid}/pdf", files={"file": ("b.pdf", PDF, "application/pdf")}
+    ).json()
+
+    assert second["ma_pdf"]
+    assert second["pdf_nazev"] == "b.pdf"
+    assert len(list((tmp_path / "pdf").rglob("*.pdf"))) == 1
+
+
+def test_rejects_non_pdf(client):
+    okruh = client.post("/api/okruhy", json={"nazev": "X"}).json()
+    otazka = client.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "Y"}).json()
+    response = client.put(
+        f"/api/otazky/{otazka['id']}/pdf", files={"file": ("a.txt", b"text", "text/plain")}
+    )
+    assert response.status_code == 415
+
+
+def test_delete_okruh_removes_pdf(client, tmp_path):
+    okruh = client.post("/api/okruhy", json={"nazev": "Z"}).json()
+    otazka = client.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "Q"}).json()
+    client.put(f"/api/otazky/{otazka['id']}/pdf", files={"file": ("a.pdf", PDF, "application/pdf")})
+    assert client.delete(f"/api/okruhy/{okruh['id']}").status_code == 200
+    assert list((tmp_path / "pdf").rglob("*.pdf")) == []

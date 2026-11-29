@@ -1,0 +1,205 @@
+MATURITNÍ POMOCNÍK – POPIS APLIKACE (kontext pro AI)
+=====================================================
+
+1. ÚČEL
+-------
+Osobní webová aplikace pro přípravu na maturitu. Uživatel (student) má na jednom místě
+všechny maturitní okruhy a otázky, u každé otázky vlastní zpracované PDF (vypracování),
+a označuje, jestli otázku umí, nebo jestli je pro něj problémová.
+
+Aplikace je určena jen pro jednoho uživatele (autora). Není to sdílená platforma.
+Přístup je z počítače s macOS a z iPhonu (iOS), oboje přes webový prohlížeč.
+
+
+2. CÍLE (CO MUSÍ UMĚT)
+----------------------
+- Dashboard se seznamem všech maturitních okruhů.
+- Přidání nového okruhu (název, např. "ICT1", "Četba ČJ", "AJ – témata").
+- V okruhu seznam maturitních otázek (přidávání, přejmenování, mazání, změna pořadí).
+- U každé otázky:
+  * checkbox "umím" (zaškrtnuto = otázku umím),
+  * vykřičník "problém" (označení, že je pro uživatele problémová),
+  * kliknutí na název otázky otevře její PDF.
+- Pokud PDF u otázky ještě není, aplikace to zobrazí a vyzve k nahrání.
+- Nahrání PDF u otázky. Pokud PDF už existuje, zobrazí se upozornění, že už PDF je,
+  a uživatel se zeptá, jestli ho chce nahradit. Po potvrzení se staré PDF smaže
+  a nahraje se nové.
+- Přístup z macOS i iOS (responzivní web, instalovatelný jako PWA).
+- Přihlášení heslem (jeden uživatel). Bez přihlášení nejsou data ani PDF dostupné.
+
+
+3. CO JE MIMO ROZSAH (ZATÍM)
+----------------------------
+- Nativní aplikace v App Store nebo mimo něj (nepoužíváme Tauri ani Electron pro iOS).
+- Microsoft OneDrive nebo jiné cloudové účty školy.
+- Import z adresáře "škola/Maturitní otázky" (odloženo, rozhodneme později).
+- Sdílení dat s jinými uživateli.
+- AI funkce (generování odpovědí, hodnocení atd.).
+- Offline režim (aplikace předpokládá připojení k internetu).
+
+
+4. OMEZENÍ A ROZHODNUTÍ
+-----------------------
+- Telefon: iOS aplikaci lze instalovat bez placeného Apple účtu jen přes webový prohlížeč
+  (PWA: Safari -> Sdílet -> Přidat na plochu). Nativní instalace by vyžadovala placený
+  účet (99 USD/rok) nebo obnovování každých 7 dní. Proto je zvolena webová varianta.
+- Hosting: Heroku (kredit z GitHub Student Developer Pack, uživatel ho má aktivovaný).
+  Heroku nemá trvalý disk, takže soubory se na něj ukládat nesmí. PDF jdou do R2.
+- Úložiště PDF: Cloudflare R2 (S3 kompatibilní API, cca 10 GB zdarma).
+- Netlify ani Render nejsou použity (Netlify neumí Python backend; Render má placený disk).
+
+
+5. TECHNOLOGIE
+--------------
+- Frontend: React + Vite + TypeScript + Tailwind CSS + shadcn/ui.
+  Základ: hotová open source admin šablona (kandidát: satnaing/shadcn-admin, MIT licence).
+  Šablona dodává postranní menu na PC a šuplík (drawer) na mobilu, tabulky, karty,
+  dialogy, formuláře a tlačítka. Zlom mezi mobilem a PC řídí Tailwind breakpointy
+  (md = 768 px, lg = 1024 px).
+  Co je potřeba doplnit vlastně: prohlížeč PDF, řádek otázky s checkboxem "umím"
+  a vykřičníkem "problém", dialog "Přepsat PDF?".
+  PWA (manifest, ikona, instalace na plochu). Offline režim není nutný.
+- Backend: Python 3.12+ + FastAPI. Validace přes Pydantic.
+- Databáze: PostgreSQL (na Heroku Heroku Postgres). Přístup přes SQLAlchemy 2.x,
+  migrace přes Alembic.
+- Úložiště souborů: Cloudflare R2 přes boto3 (S3 API).
+- Autentizace: jedno heslo pro uživatele (hash v konfiguraci / env proměnná),
+  session cookie (HTTP-only, Secure, SameSite=Lax) nebo JWT. Preferovaná je cookie.
+- Kontejnerizace: Docker (jeden image pro backend, který na Heroku běží jako web dyno).
+  Frontend se buildí do statických souborů a servíruje je backend (FastAPI StaticFiles),
+  takže běží jedna služba.
+- Nasazení: Heroku (git push / container registry). Proměnné prostředí: DATABASE_URL,
+  R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_ENDPOINT, APP_PASSWORD_HASH,
+  SECRET_KEY.
+- Testy: pytest pro API (vytvoření okruhu, otázky, nahrání a nahrazení PDF).
+
+
+6. DATOVÝ MODEL
+---------------
+Tabulka `okruh`
+- id (int, PK)
+- nazev (text, povinný)
+- poradi (int)
+- vytvoreno (timestamp)
+
+Tabulka `otazka`
+- id (int, PK)
+- okruh_id (FK -> okruh.id, ON DELETE CASCADE)
+- nazev (text, povinný)
+- poradi (int)
+- umim (bool, default false)
+- problem (bool, default false)
+- pdf_klic (text, nullable) – klíč objektu v R2, např. "otazky/<id>/<uuid>.pdf"
+- pdf_nazev (text, nullable) – původní název souboru pro zobrazení
+- upraveno (timestamp)
+
+Pozn.: pdf_klic se při nahrazení PDF přepíše novým klíčem; starý objekt se v R2 smaže.
+Názvy okruhů a otázek se nemají mazat hromadně bez potvrzení.
+
+
+7. POČÁTEČNÍ DATA (IMPORT)
+--------------------------
+Zdrojová složka: /Users/karelprochazka/Documents/maturita_aplikace/Zdroje
+(V této složce jsou DOCX soubory se seznamem okruhů. Import z nich udělá otázky.)
+
+- Okruh "ICT1" – 24 otázek (z ICT1/*.docx). Obsahuje např. "Napájecí zdroje PC, záložní
+  zdroje energie UPS, Case a chlazení PC", "Základní desky a závady PC", "Procesory" ...
+- Okruh "ICT2" – 23 otázek (z ICT2/*.docx). Obsahuje např. "Rozdělení programovacích jazyků",
+  "Proměnné a datové typy", "Třídy C#", "SQL dotazy", "Spojování tabulek" ...
+- Okruh "AJ – témata" – 21 okruhů (z AJ-Temata/*.docx), např. "Personal identification",
+  "Holidays and festivals", "Health and illness" ...
+- Okruh "AJ – odborná témata" – 21 okruhů (z AJ-doplnujici-temata/*.docx), např.
+  "Hardware in PC cases", "Cloud computing", "Cybersecurity and data protection" ...
+- Okruh "ČJ – četba" – vytvoří se prázdný. Knihy a otázky se doplní později.
+  Princip je stejný jako u ostatních okruhů.
+
+Import se spustí jednorázově (skript nebo seed migrace). Názvy otázek se přebírají
+z DOCX doslova (s odrážkami odstraněnými, mezery ořezané).
+
+
+8. OBRAZOVKY A CHOVÁNÍ
+----------------------
+8.1 Přihlášení
+- Pole na heslo, po úspěchu přesměrování na dashboard.
+
+8.2 Dashboard
+- Seznam okruhů jako karty. Každá karta ukazuje název a počet "umím" / celkový počet.
+- Tlačítko "Přidat okruh" (název). Okruh lze přejmenovat a smazat (se smazáním všech otázek
+  a PDF, s potvrzením).
+
+8.3 Okruh
+- Nadpis okruhu, seznam otázek v pořadí.
+- U každé otázky: checkbox "umím", ikona vykřičníku "problém" (přepíná se), název otázky.
+- Kliknutí na název otevře detail otázky.
+- Tlačítko "Přidat otázku" (název).
+
+8.4 Detail otázky
+- Pokud PDF existuje: zobrazí se náhled (vestavěný PDF prohlížeč, nebo odkaz "Otevřít").
+  Tlačítko "Nahradit PDF".
+- Pokud PDF neexistuje: hláška "PDF zatím není nahrané" a tlačítko "Nahrát PDF".
+- Při nahrávání, pokud PDF existuje: dialog "U této otázky už PDF je. Chceš ho nahradit?"
+  Potvrzení -> staré PDF se smaže z R2 a nahraje se nové. Zrušení -> nic se nezmění.
+- Nahrávat jde jen soubor typu application/pdf, limit velikosti např. 50 MB.
+
+8.5 Chování mobilu
+- Na iPhonu se otevírá jako webová stránka. Nahrání PDF jde přes výběr souboru
+  (Soubory / iCloud Drive na iPhonu), takže uživatel si PDF může nahrát i z telefonu.
+- Layout se přizpůsobí šířce obrazovky (seznam otázek pod sebou, tlačítka velká).
+
+
+9. TOKY (FLOWS)
+---------------
+9.1 Nahrání PDF
+  1. Klient pošle PDF na backend (multipart/form-data) s ID otázky.
+  2. Backend zkontroluje přihlášení, typ a velikost souboru.
+  3. Pokud existuje pdf_klic, objekt se smaže v R2 a pdf_klic se vyprázdní.
+  4. Nový soubor se nahraje do R2 pod novým klíčem. Záznam se aktualizuje (pdf_klic, pdf_nazev).
+
+9.2 Zobrazení PDF
+  1. Klient požádá backend o odkaz na PDF.
+  2. Backend vygeneruje dočasný (presigned) URL na R2 (platnost cca 5 minut).
+  3. Klient otevře URL v prohlížeči / PDF prohlížeči.
+
+9.3 Změna stavu "umím" / "problém"
+  - Jednoduchý PATCH na otázku. Změna se hned uloží.
+
+
+10. API (NÁVRH)
+---------------
+POST   /api/login                       přihlášení heslem
+POST   /api/logout                      odhlášení
+GET    /api/okruhy                      seznam okruhů (vč. počtů)
+POST   /api/okruhy                      nový okruh
+PATCH  /api/okruhy/{id}                 přejmenování / změna pořadí
+DELETE /api/okruhy/{id}                 smazání okruhu (kaskádově otázky + PDF)
+GET    /api/okruhy/{id}/otazky          seznam otázek okruhu
+POST   /api/okruhy/{id}/otazky          nová otázka
+PATCH  /api/otazky/{id}                 název, umim, problem, poradi
+DELETE /api/otazky/{id}                 smazání otázky (vč. PDF)
+PUT    /api/otazky/{id}/pdf             nahrání / nahrazení PDF (multipart)
+GET    /api/otazky/{id}/pdf             přesměrování na presigned URL (302)
+DELETE /api/otazky/{id}/pdf             smazání jen PDF
+
+
+11. CO JE NA IMPLEMENTACI (VOLNÉ)
+---------------------------------
+- Vizuální styl (barvy, typografie, ikony). Má být čistý a klidný, bez přehlcení.
+- Přesný formát importu z DOCX (parser pro odrážky).
+- Pořadí a drobnosti UI (animace, zkratky).
+- Strategie logování a zálohování databáze (Heroku Postgres má automatické zálohy na placeném plánu).
+
+
+12. OTEVŘENÉ BODY
+-----------------
+- Okruh "ČJ – četba": zatím prázdný, obsah doplní uživatel později.
+- Složka "škola/Maturitní otázky": odložena, rozhodne se později, zda se naimportuje.
+- Doména: zatím Heroku subdoména (*.herokuapp.com), vlastní doména volitelně.
+
+
+13. ZÁSADY PRO AI PŘI PRÁCI NA PROJEKTU
+---------------------------------------
+- Odpovídej česky a stručně. Uživatel není vývojář na plný úvazek; vysvětluj, co děláš.
+- Nepřidávej funkce mimo rozsah bez domluvy.
+- Nikdy neukládej PDF do lokálního souborového systému na serveru (Heroku je ephemeral).
+- Nikdy neuváděj tajné klíče (R2, SECRET_KEY, hesla) do kódu ani do repozitáře.
+- Před každým větším krokem ověř návrh s uživatelem (co se změní a proč).
