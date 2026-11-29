@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -49,3 +51,4 @@ class OtazkaOut(BaseModel):
     problem: bool
     ma_pdf: bool
     pdf_nazev: str | None
+    upraveno: datetime

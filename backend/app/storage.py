@@ -25,11 +25,8 @@ class LocalStorage:
         if path.exists():
             os.remove(path)
 
-    def file_path(self, key: str) -> Path:
-        return self.root / key
-
-    def presigned_url(self, key: str) -> str | None:
-        return None
+    def read(self, key: str) -> bytes:
+        return (self.root / key).read_bytes()
 
 
 class R2Storage:
@@ -56,12 +53,8 @@ class R2Storage:
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=key)
 
-    def presigned_url(self, key: str) -> str | None:
-        return self.client.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": self.bucket, "Key": key},
-            ExpiresIn=300,
-        )
+    def read(self, key: str) -> bytes:
+        return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
 
 def make_storage(settings: Settings):

@@ -11,6 +11,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { useOtazka, useUploadPdf } from '@/features/okruhy/hooks'
+import { PdfViewer } from './pdf-viewer'
 
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Nahrání se nepovedlo'
@@ -41,6 +42,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
   }
 
   const pdfUrl = `/api/otazky/${otazkaId}/pdf`
+  const pdfVersion = otazka ? `${pdfUrl}?v=${encodeURIComponent(otazka.upraveno)}` : pdfUrl
 
   return (
     <>
@@ -88,11 +90,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
                     </span>
                   )}
                 </div>
-                <iframe
-                  src={pdfUrl}
-                  title={otazka.nazev}
-                  className='hidden h-[75vh] w-full rounded-lg border md:block'
-                />
+                <PdfViewer url={pdfVersion} />
               </div>
             ) : (
               <div className='flex flex-col items-center gap-4 rounded-xl border border-dashed p-10 text-center'>

@@ -23,6 +23,7 @@ export type Otazka = {
   problem: boolean
   ma_pdf: boolean
   pdf_nazev: string | null
+  upraveno: string
 }
 
 export const okruhyKey = ['okruhy'] as const

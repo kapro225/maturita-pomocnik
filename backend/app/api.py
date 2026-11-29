@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -66,6 +66,7 @@ def otazka_out(otazka: Otazka) -> OtazkaOut:
         problem=otazka.problem,
         ma_pdf=otazka.pdf_klic is not None,
         pdf_nazev=otazka.pdf_nazev,
+        upraveno=otazka.upraveno,
     )
 
 
@@ -254,13 +255,11 @@ def get_pdf(otazka_id: int, user: User = Me, db: Session = DB, storage=Store):
     otazka = get_otazka_or_404(db, otazka_id, user)
     if not otazka.pdf_klic:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "PDF zatím není nahrané")
-    url = storage.presigned_url(otazka.pdf_klic)
-    if url:
-        return RedirectResponse(url, status_code=302)
-    return FileResponse(
-        storage.file_path(otazka.pdf_klic),
+    filename = otazka.pdf_nazev or "vypracovani.pdf"
+    return Response(
+        content=storage.read(otazka.pdf_klic),
         media_type="application/pdf",
-        filename=otazka.pdf_nazev or "vypracovani.pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
 
 
