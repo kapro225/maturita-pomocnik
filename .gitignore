@@ -1,7 +1,7 @@
 node_modules/
 .venv/
 dist/
-data/
+backend/data/
 __pycache__/
 .pytest_cache/
 .DS_Store
