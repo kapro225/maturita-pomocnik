@@ -113,3 +113,14 @@ export function useUploadPdf(otazkaId: number) {
     },
   })
 }
+
+export function useDeleteOtazka(okruhId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api(`/otazky/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
+      qc.invalidateQueries({ queryKey: okruhyKey })
+    },
+  })
+}

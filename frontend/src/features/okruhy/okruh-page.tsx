@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api'
 import {
   useCreateOtazka,
   useDeleteOkruh,
+  useDeleteOtazka,
   useOkruhy,
   useOtazky,
   usePatchOtazka,
@@ -32,8 +33,10 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
   const createOtazka = useCreateOtazka(okruhId)
   const patchOtazka = usePatchOtazka(okruhId)
   const deleteOkruh = useDeleteOkruh()
+  const deleteOtazka = useDeleteOtazka(okruhId)
   const [nazev, setNazev] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [otazkaKSmazani, setOtazkaKSmazani] = useState<{ id: number; nazev: string } | null>(null)
 
   const okruh = okruhy?.find((o) => o.id === okruhId)
 
@@ -44,6 +47,15 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
       onSuccess: () => setNazev(''),
       onError: (err) => toast.error(errorMessage(err)),
     })
+  }
+
+  function handleDeleteOtazka() {
+    if (!otazkaKSmazani) return
+    deleteOtazka.mutate(otazkaKSmazani.id, {
+      onSuccess: () => toast.success('Otázka smazána'),
+      onError: (err) => toast.error(errorMessage(err)),
+    })
+    setOtazkaKSmazani(null)
   }
 
   function handleDelete() {
@@ -124,6 +136,15 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                 )}
                 <Button
                   size='icon'
+                  variant='ghost'
+                  aria-label='Smazat otázku'
+                  title='Smazat otázku'
+                  onClick={() => setOtazkaKSmazani({ id: otazka.id, nazev: otazka.nazev })}
+                >
+                  <Trash2 />
+                </Button>
+                <Button
+                  size='icon'
                   variant={otazka.problem ? 'destructive' : 'ghost'}
                   aria-label='Problémová otázka'
                   title='Problémová otázka'
@@ -149,6 +170,16 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
           </Button>
         </form>
       </Main>
+
+      <ConfirmDialog
+        open={otazkaKSmazani !== null}
+        onOpenChange={(open) => !open && setOtazkaKSmazani(null)}
+        title='Smazat otázku?'
+        desc={`Smaže se otázka „${otazkaKSmazani?.nazev ?? ''}“ včetně jejího PDF. Tuto akci nejde vrátit.`}
+        confirmText='Smazat'
+        destructive
+        handleConfirm={handleDeleteOtazka}
+      />
 
       <ConfirmDialog
         open={confirmDelete}
