@@ -1,26 +1,26 @@
-/* Figma-inspired design tokens (viz design-md/figma/DESIGN.md).
-   Tmavý režim je odvozený z tmavě modrého bloku #1f1d3d a inverzních ploch. */
+/* Spotify-inspired aplikace (design-md/spotify) s původní paletou:
+   pastelové bloky, tmavě indigová a akcenty zůstávají. */
 
 :root {
   --radius: 0.5rem;
 
   --background: #ffffff;
   --foreground: #000000;
-  --card: #ffffff;
+  --card: #f7f7f5;
   --card-foreground: #000000;
   --popover: #ffffff;
   --popover-foreground: #000000;
   --primary: #000000;
   --primary-foreground: #ffffff;
-  --secondary: #f7f7f5;
+  --secondary: #f1f1ee;
   --secondary-foreground: #000000;
-  --muted: #f7f7f5;
-  --muted-foreground: #555555;
-  --accent: #f7f7f5;
+  --muted: #f1f1ee;
+  --muted-foreground: #5c5c5c;
+  --accent: #eeeeea;
   --accent-foreground: #000000;
   --destructive: #c2185b;
   --border: #e6e6e6;
-  --input: #e6e6e6;
+  --input: transparent;
   --ring: #000000;
 
   /* Figma pastelové bloky a akcenty */
@@ -44,10 +44,13 @@
   --sidebar-foreground: #000000;
   --sidebar-primary: #000000;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f7f7f5;
+  --sidebar-accent: #f1f1ee;
   --sidebar-accent-foreground: #000000;
-  --sidebar-border: #e6e6e6;
+  --sidebar-border: #ecece8;
   --sidebar-ring: #000000;
+
+  --shadow-card: 0 4px 12px rgba(15, 14, 32, 0.06);
+  --shadow-float: 0 8px 24px rgba(15, 14, 32, 0.16);
 }
 
 .dark {
@@ -55,22 +58,22 @@
   --foreground: #ffffff;
   --card: #18172e;
   --card-foreground: #ffffff;
-  --popover: #18172e;
+  --popover: #211f3c;
   --popover-foreground: #ffffff;
-  --primary: #ffffff;
+  --primary: #dceeb1;
   --primary-foreground: #000000;
-  --secondary: #1c1b33;
+  --secondary: #1f1d38;
   --secondary-foreground: #ffffff;
-  --muted: #1c1b33;
-  --muted-foreground: #b9b6cc;
-  --accent: #232142;
+  --muted: #1f1d38;
+  --muted-foreground: #b3b0c8;
+  --accent: #262445;
   --accent-foreground: #ffffff;
-  --destructive: #e0447c;
+  --destructive: #ff5c8a;
   --border: #2e2c4a;
-  --input: #2e2c4a;
-  --ring: #ffffff;
+  --input: transparent;
+  --ring: #dceeb1;
 
-  /* Pastelové bloky zůstávají světlé i v tmavém režimu (sticky notes na tmavém stole). */
+  /* Pastelové bloky zůstávají světlé (sticky notes / album art na tmavém stole). */
   --block-lime: #dceeb1;
   --block-lilac: #c5b0f4;
   --block-cream: #f4ecd6;
@@ -87,26 +90,29 @@
   --chart-4: #f4ecd6;
   --chart-5: #f3c9b6;
 
-  --sidebar: #0c0b1b;
+  --sidebar: #0b0a18;
   --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ffffff;
+  --sidebar-primary: #dceeb1;
   --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #1c1b33;
+  --sidebar-accent: #1f1d38;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2e2c4a;
-  --sidebar-ring: #ffffff;
+  --sidebar-border: #1f1d38;
+  --sidebar-ring: #dceeb1;
+
+  --shadow-card: 0 8px 16px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 @theme inline {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-inter: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-manrope: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-mono: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: calc(var(--radius));
-  --radius-lg: calc(var(--radius));
-  --radius-xl: calc(var(--radius) + 8px);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -148,4 +154,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
 }

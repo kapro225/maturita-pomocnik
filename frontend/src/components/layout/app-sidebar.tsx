@@ -26,10 +26,10 @@ export function AppSidebar() {
                   <GraduationCap className='size-4' />
                 </span>
                 <span className='grid flex-1 text-start leading-tight group-data-[collapsible=icon]:hidden'>
-                  <span className='truncate text-[15px] font-[540] tracking-[-0.01em]'>
+                  <span className='truncate text-[15px] font-bold tracking-[-0.01em]'>
                     Maturitní pomocník
                   </span>
-                  <span className='truncate font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground'>
+                  <span className='truncate text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground'>
                     Studijní poznámky
                   </span>
                 </span>

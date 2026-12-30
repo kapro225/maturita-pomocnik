@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, Plus } from 'lucide-react'
+import { AlertTriangle, Play, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,16 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { blockColorFor } from './colors'
 import { useCreateOkruh, useOkruhy } from './hooks'
-
-const BLOCK_COLORS = [
-  'bg-block-lime',
-  'bg-block-lilac',
-  'bg-block-mint',
-  'bg-block-cream',
-  'bg-block-pink',
-  'bg-block-coral',
-]
 
 export function Dashboard() {
   const { data, isLoading } = useOkruhy()
@@ -54,61 +46,49 @@ export function Dashboard() {
   return (
     <>
       <Header>
-        <div className='ms-auto flex items-center gap-4'>
+        <div className='ms-auto flex items-center gap-2'>
           <ThemeSwitch />
         </div>
       </Header>
 
-      <Main className='pb-16'>
-        <section className='border-b border-border pb-8'>
-          <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
-            Přehled
-          </p>
-          <div className='mt-3 flex flex-wrap items-end justify-between gap-6'>
-            <div className='max-w-3xl space-y-3'>
-              <h1 className='text-[40px] leading-[1.02] font-[340] tracking-[-0.045em] sm:text-[56px]'>
-                Maturitní okruhy
-              </h1>
-              <p className='max-w-xl text-lg leading-snug font-[340] text-muted-foreground'>
-                Vyber si okruh, projdi otázky a klidně se k nim vracíš, dokud je nebudeš umět.
-              </p>
-            </div>
-            <Button onClick={() => setOpen(true)} size='lg'>
-              <Plus /> Přidat okruh
-            </Button>
+      <Main className='pb-20'>
+        <section className='flex flex-wrap items-end justify-between gap-4'>
+          <div className='space-y-1.5'>
+            <h1 className='text-[28px] leading-tight font-bold tracking-[-0.03em] sm:text-[32px]'>
+              Maturitní okruhy
+            </h1>
+            <p className='text-sm text-muted-foreground'>
+              Vyber si okruh a pokračuj tam, kde jsi skončil.
+            </p>
           </div>
-
-          <div className='mt-10 grid max-w-2xl grid-cols-3 gap-6'>
-            <div>
-              <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
-                Otázek celkem
-              </p>
-              <p className='mt-1 text-3xl font-[340] tracking-[-0.03em]'>{celkem}</p>
-            </div>
-            <div>
-              <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
-                Umím
-              </p>
-              <p className='mt-1 text-3xl font-[340] tracking-[-0.03em] text-success'>{umim}</p>
-            </div>
-            <div>
-              <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
-                Problémové
-              </p>
-              <p className='mt-1 text-3xl font-[340] tracking-[-0.03em]'>{problem}</p>
-            </div>
-          </div>
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> Přidat okruh
+          </Button>
         </section>
 
+        <div className='mt-5 flex flex-wrap gap-2'>
+          <span className='inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground'>
+            {celkem} otázek celkem
+          </span>
+          <span className='inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground'>
+            <span className='size-2 rounded-full bg-success' />
+            {umim} umím
+          </span>
+          <span className='inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground'>
+            <span className='size-2 rounded-full bg-accent-magenta' />
+            {problem} problémových
+          </span>
+        </div>
+
         {isLoading ? (
-          <div className='mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className='h-52 rounded-3xl' />
+          <div className='mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5'>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className='aspect-[4/5] rounded-xl' />
             ))}
           </div>
         ) : data?.length === 0 ? (
-          <div className='mt-8 flex flex-col items-start gap-4 rounded-3xl border border-dashed border-border p-10'>
-            <p className='text-xl font-[340] tracking-[-0.02em]'>
+          <div className='mt-7 flex flex-col items-start gap-4 rounded-xl bg-card p-8 shadow-[var(--shadow-card)]'>
+            <p className='text-lg font-bold tracking-[-0.01em]'>
               Zatím nemáš žádné okruhy. Začni prvním, třeba ICT1.
             </p>
             <Button onClick={() => setOpen(true)}>
@@ -116,54 +96,63 @@ export function Dashboard() {
             </Button>
           </div>
         ) : (
-          <div className='mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-            {data?.map((okruh, i) => {
+          <div className='mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5'>
+            {data?.map((okruh) => {
               const procento = okruh.pocet ? Math.round((okruh.umim / okruh.pocet) * 100) : 0
               return (
                 <Link
                   key={okruh.id}
                   to='/okruh/$okruhId'
                   params={{ okruhId: String(okruh.id) }}
-                  className={cn(
-                    'group flex min-h-52 flex-col justify-between rounded-3xl p-6 text-black transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:p-7',
-                    BLOCK_COLORS[i % BLOCK_COLORS.length]
-                  )}
+                  className='group block rounded-xl bg-card p-3 shadow-[var(--shadow-card)] transition-all duration-200 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
                 >
-                  <div className='flex items-start justify-between gap-4'>
-                    <h2 className='max-w-[85%] text-[24px] leading-[1.15] font-[540] tracking-[-0.025em]'>
-                      {okruh.nazev}
-                    </h2>
-                    <span className='shrink-0 rounded-full bg-black/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em]'>
-                      {okruh.poradi.toString().padStart(2, '0')}
-                    </span>
+                  <div
+                    className={cn(
+                      'relative flex aspect-square w-full flex-col justify-between rounded-lg p-3.5 text-black sm:p-4',
+                      blockColorFor(okruh.poradi)
+                    )}
+                  >
+                    <div className='flex items-start justify-between'>
+                      <span className='text-[10px] font-bold uppercase tracking-[0.14em] text-black/60'>
+                        Okruh {String(okruh.poradi).padStart(2, '0')}
+                      </span>
+                      <span className='flex size-8 items-center justify-center rounded-full bg-black text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100'>
+                        <Play className='size-3.5 fill-current' />
+                      </span>
+                    </div>
+                    <div className='space-y-2.5'>
+                      <div>
+                        <p className='text-[38px] leading-none font-extrabold tracking-[-0.045em] sm:text-[44px]'>
+                          {procento} %
+                        </p>
+                        <p className='mt-1 text-xs font-semibold text-black/65'>
+                          {okruh.pocet === 0 ? 'zatím bez otázek' : 'umím'}
+                        </p>
+                      </div>
+                      <div className='h-1.5 w-full overflow-hidden rounded-full bg-black/15'>
+                        <div
+                          className='h-full rounded-full bg-black'
+                          style={{ width: `${procento}%` }}
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className='space-y-3'>
-                    {okruh.pocet === 0 ? (
-                      <p className='text-[15px] font-[340] text-black/65'>
-                        Zatím bez otázek. Přidej první.
-                      </p>
-                    ) : (
-                      <>
-                        <div className='flex items-end justify-between gap-3'>
-                          <span className='text-[15px] font-[480]'>
-                            Umím {okruh.umim} z {okruh.pocet}
-                          </span>
-                          {okruh.problem > 0 && (
-                            <span className='flex items-center gap-1 text-sm font-[480]'>
-                              <AlertTriangle className='size-4' />
-                              {okruh.problem}
-                            </span>
-                          )}
-                        </div>
-                        <div className='h-1.5 w-full overflow-hidden rounded-full bg-black/15'>
-                          <div
-                            className='h-full rounded-full bg-black transition-all'
-                            style={{ width: `${procento}%` }}
-                          />
-                        </div>
-                      </>
-                    )}
+                  <div className='mt-3 px-0.5'>
+                    <h2 className='truncate text-[15px] leading-tight font-bold tracking-[-0.01em]'>
+                      {okruh.nazev}
+                    </h2>
+                    <div className='mt-1 flex items-center justify-between gap-2 text-[13px] text-muted-foreground'>
+                      <span className='truncate'>
+                        {okruh.pocet === 0 ? 'Přidej první otázku' : `Umím ${okruh.umim} z ${okruh.pocet}`}
+                      </span>
+                      {okruh.problem > 0 && (
+                        <span className='flex shrink-0 items-center gap-1 font-semibold text-accent-magenta'>
+                          <AlertTriangle className='size-3.5' />
+                          {okruh.problem}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Link>
               )

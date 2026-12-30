@@ -11,9 +11,9 @@ import { cn } from '@/lib/utils'
 import { useKviz, useOtazka, type KvizOtazka } from '@/features/okruhy/hooks'
 
 const LETTERS = ['A', 'B', 'C', 'D']
-const DARK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
-const LIGHT_PILL =
-  'border border-black/20 bg-transparent text-black hover:bg-black/10 dark:bg-transparent dark:text-black dark:hover:bg-black/10'
+const BLACK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
+const OUTLINE_ON_PASTEL =
+  'border border-black/20 text-black hover:bg-black/10 dark:border-black/20 dark:bg-transparent dark:text-black dark:hover:bg-black/10'
 
 function KvizPlayer({
   otazky,
@@ -58,18 +58,18 @@ function KvizPlayer({
     const correct = results.filter(Boolean).length
     const percent = Math.round((correct / total) * 100)
     return (
-      <div className='mx-auto max-w-2xl rounded-3xl bg-block-lime p-8 text-black sm:p-12'>
-        <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-black/60'>Výsledek</p>
-        <h2 className='mt-3 text-[32px] leading-none font-[340] tracking-[-0.04em]'>Hotovo!</h2>
-        <p className='mt-8 text-7xl leading-none font-[340] tracking-[-0.055em] sm:text-8xl'>
+      <div className='mx-auto max-w-2xl rounded-xl bg-block-lime p-8 text-black shadow-[var(--shadow-card)] sm:p-10'>
+        <p className='text-[11px] font-bold uppercase tracking-[0.14em] text-black/60'>Výsledek</p>
+        <h2 className='mt-2 text-3xl leading-none font-bold tracking-[-0.03em]'>Hotovo!</h2>
+        <p className='mt-7 text-7xl leading-none font-extrabold tracking-[-0.05em] sm:text-8xl'>
           {correct} / {total}
         </p>
-        <p className='mt-4 text-lg font-[340] text-black/70'>Úspěšnost {percent} %</p>
+        <p className='mt-4 text-base font-medium text-black/70'>Úspěšnost {percent} %</p>
         <div className='mt-8 flex flex-wrap gap-2'>
-          <Button onClick={restart} className={DARK_PILL}>
+          <Button onClick={restart} className={BLACK_PILL}>
             <RotateCcw /> Zkusit znovu
           </Button>
-          <Button asChild className={LIGHT_PILL}>
+          <Button asChild className={OUTLINE_ON_PASTEL}>
             <Link to='/otazka/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
               Zpět na otázku
             </Link>
@@ -83,15 +83,15 @@ function KvizPlayer({
   const options = question.moznosti ?? []
 
   return (
-    <div className='mx-auto max-w-2xl space-y-7'>
+    <div className='mx-auto max-w-2xl space-y-6'>
       <div className='space-y-2.5'>
         <div className='flex items-center justify-between gap-4'>
-          <span className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
+          <span className='text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground'>
             Otázka {index + 1} z {total}
           </span>
           <Badge variant='outline'>{isChoice ? 'Výběr z možností' : 'Otevřená otázka'}</Badge>
         </div>
-        <div className='h-1.5 w-full overflow-hidden rounded-full bg-border'>
+        <div className='h-1.5 w-full overflow-hidden rounded-full bg-secondary'>
           <div
             className='h-full rounded-full bg-primary transition-all'
             style={{ width: `${(index / total) * 100}%` }}
@@ -99,12 +99,12 @@ function KvizPlayer({
         </div>
       </div>
 
-      <h2 className='text-[24px] leading-[1.2] font-[540] tracking-[-0.03em] sm:text-[32px]'>
+      <h2 className='text-[24px] leading-[1.2] font-bold tracking-[-0.03em] sm:text-[32px]'>
         {question.text}
       </h2>
 
       {isChoice ? (
-        <div className='space-y-2.5'>
+        <div className='space-y-2'>
           {options.map((option, i) => {
             const isCorrect = i === question.spravna
             const isSelected = i === selected
@@ -118,32 +118,26 @@ function KvizPlayer({
                   setRevealed(true)
                 }}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-2xl border border-border bg-card p-4 text-left text-[15px] transition-all sm:text-base',
-                  !revealed && 'hover:border-foreground/40 hover:bg-accent',
-                  revealed &&
-                    isCorrect &&
-                    'border-transparent bg-block-lime text-black',
-                  revealed &&
-                    isSelected &&
-                    !isCorrect &&
-                    'border-transparent bg-block-pink text-black',
-                  revealed && !isCorrect && !isSelected && 'opacity-50'
+                  'flex w-full items-start gap-3 rounded-lg bg-card p-4 text-left text-[15px] font-medium shadow-[var(--shadow-card)] transition-all sm:text-base',
+                  !revealed && 'hover:bg-accent',
+                  revealed && isCorrect && 'bg-block-lime text-black',
+                  revealed && isSelected && !isCorrect && 'bg-block-pink text-black',
+                  revealed && !isCorrect && !isSelected && 'opacity-45'
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-[480]',
-                    !revealed && 'border-foreground/25',
-                    revealed && isCorrect && 'border-black/20 bg-black text-white',
-                    revealed && isSelected && !isCorrect && 'border-black/20 bg-black text-white'
+                    'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                    !revealed && 'bg-secondary text-secondary-foreground',
+                    revealed && (isCorrect || isSelected) && 'bg-black text-white'
                   )}
                 >
                   {LETTERS[i] ?? i + 1}
                 </span>
                 <span className='pt-0.5'>{option}</span>
-                {revealed && isCorrect && <Check className='ms-auto size-5 shrink-0' />}
+                {revealed && isCorrect && <Check className='ms-auto size-5 shrink-0' strokeWidth={3} />}
                 {revealed && isSelected && !isCorrect && (
-                  <X className='ms-auto size-5 shrink-0' />
+                  <X className='ms-auto size-5 shrink-0' strokeWidth={3} />
                 )}
               </button>
             )
@@ -157,52 +151,65 @@ function KvizPlayer({
               onChange={(e) => setOpenText(e.target.value)}
               placeholder='Napiš odpověď vlastními slovy…'
               rows={5}
-              className='w-full rounded-2xl border border-input bg-card p-4 text-[15px] outline-none placeholder:text-muted-foreground/70 focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-ring/20'
+              className='w-full rounded-lg bg-secondary p-4 text-[15px] outline-none placeholder:text-muted-foreground/75 focus-visible:ring-2 focus-visible:ring-primary/60'
             />
-            <Button onClick={() => setRevealed(true)}>
-              Zobrazit vzorovou odpověď
-            </Button>
+            <Button onClick={() => setRevealed(true)}>Zobrazit vzorovou odpověď</Button>
           </div>
         )
       )}
 
       {revealed && (
-        <div className='space-y-5 rounded-3xl bg-block-cream p-6 text-black sm:p-7'>
+        <div
+          className={cn(
+            'space-y-4 rounded-xl p-5 sm:p-6',
+            isChoice
+              ? 'bg-card text-card-foreground shadow-[var(--shadow-card)]'
+              : 'bg-block-cream text-black shadow-[var(--shadow-card)]'
+          )}
+        >
           {isChoice ? (
-            <p className='text-lg font-[540] tracking-[-0.015em]'>
+            <p className='text-lg font-bold tracking-[-0.015em]'>
               {selected === question.spravna
                 ? 'Správně!'
                 : `Špatně. Správná odpověď je ${LETTERS[question.spravna ?? 0]}.`}
             </p>
           ) : (
             <div className='space-y-1.5'>
-              <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-black/55'>
+              <p className='text-[11px] font-bold uppercase tracking-[0.14em] text-black/55'>
                 Vzorová odpověď
               </p>
-              <p className='text-[16px] leading-relaxed font-[340]'>{question.vzorova_odpoved}</p>
+              <p className='text-[15px] leading-relaxed'>{question.vzorova_odpoved}</p>
             </div>
           )}
           {question.vysvetleni && (
-            <div className='space-y-1.5 border-t border-black/10 pt-4'>
-              <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-black/55'>
+            <div className='space-y-1.5 border-t border-current/10 pt-4'>
+              <p
+                className={cn(
+                  'text-[11px] font-bold uppercase tracking-[0.14em]',
+                  isChoice ? 'text-muted-foreground' : 'text-black/55'
+                )}
+              >
                 Vysvětlení
               </p>
-              <p className='text-[15px] leading-relaxed font-[340]'>{question.vysvetleni}</p>
+              <p className='text-[15px] leading-relaxed'>{question.vysvetleni}</p>
             </div>
           )}
 
           {isChoice ? (
-            <Button onClick={() => next(selected === question.spravna)} className={DARK_PILL}>
+            <Button
+              onClick={() => next(selected === question.spravna)}
+              className={BLACK_PILL}
+            >
               {index + 1 >= total ? 'Dokončit' : 'Další'}
             </Button>
           ) : (
             <div className='space-y-3 border-t border-black/10 pt-4'>
-              <p className='text-[15px] font-[480]'>Uměl/a jsi to?</p>
+              <p className='text-[15px] font-bold'>Uměl/a jsi to?</p>
               <div className='flex flex-wrap gap-2'>
-                <Button onClick={() => next(true)} className={DARK_PILL}>
+                <Button onClick={() => next(true)} className={BLACK_PILL}>
                   <Check /> Ano, umím
                 </Button>
-                <Button onClick={() => next(false)} className={LIGHT_PILL}>
+                <Button onClick={() => next(false)} className={OUTLINE_ON_PASTEL}>
                   <X /> Ne, ještě ne
                 </Button>
               </div>
@@ -221,34 +228,34 @@ export function KvizPage({ otazkaId }: { otazkaId: number }) {
   return (
     <>
       <Header>
-        <div className='ms-auto flex items-center gap-4'>
+        <div className='ms-auto flex items-center gap-2'>
           <ThemeSwitch />
         </div>
       </Header>
 
-      <Main className='pb-16'>
-        <div className='mx-auto mb-7 max-w-2xl space-y-3'>
+      <Main className='pb-20'>
+        <div className='mx-auto mb-6 max-w-2xl space-y-2.5'>
           <Link
             to='/otazka/$otazkaId'
             params={{ otazkaId: String(otazkaId) }}
-            className='inline-flex items-center gap-1.5 text-sm font-[480] hover:opacity-70'
+            className='inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground'
           >
             <ArrowLeft className='size-4' /> Zpět na otázku
           </Link>
-          <h1 className='text-[26px] leading-[1.1] font-[340] tracking-[-0.035em] sm:text-[36px]'>
+          <h1 className='text-[24px] leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]'>
             Kvíz: {otazka?.nazev ?? ''}
           </h1>
         </div>
 
         {loadingOtazka || loadingKviz ? (
-          <Skeleton className='mx-auto h-64 max-w-2xl rounded-3xl' />
+          <Skeleton className='mx-auto h-64 max-w-2xl rounded-xl' />
         ) : !kviz || kviz.stav === 'generating' ? (
-          <div className='mx-auto max-w-2xl rounded-3xl border border-dashed border-border p-10 text-center text-muted-foreground'>
+          <div className='mx-auto max-w-2xl rounded-xl bg-card p-10 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]'>
             Kvíz se ještě generuje. Vrať se na otázku a chvíli počkej.
           </div>
         ) : kviz.stav === 'error' ? (
-          <div className='mx-auto max-w-2xl space-y-2 rounded-3xl border border-dashed border-border p-10 text-center'>
-            <p className='font-[480] text-destructive'>{kviz.chyba ?? 'Kvíz se nepodařilo vytvořit.'}</p>
+          <div className='mx-auto max-w-2xl space-y-2 rounded-xl bg-card p-10 text-center shadow-[var(--shadow-card)]'>
+            <p className='font-bold text-destructive'>{kviz.chyba ?? 'Kvíz se nepodařilo vytvořit.'}</p>
             <p className='text-sm text-muted-foreground'>
               Zkus ho vygenerovat znovu na stránce otázky.
             </p>

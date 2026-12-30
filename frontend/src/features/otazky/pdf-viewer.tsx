@@ -38,7 +38,7 @@ export function PdfViewer({ url }: { url: string }) {
           canvas.height = Math.floor(viewport.height)
           canvas.style.width = `${width}px`
           canvas.style.height = `${(viewport.height / dpr).toFixed(2)}px`
-          canvas.className = 'mb-4 rounded-xl border border-border bg-white'
+          canvas.className = 'mb-3 rounded-md bg-white shadow-[var(--shadow-card)] sm:mb-4'
           container!.appendChild(canvas)
 
           const context = canvas.getContext('2d')

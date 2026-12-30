@@ -11,10 +11,6 @@ function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Něco se nepovedlo'
 }
 
-const DARK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
-const LIGHT_PILL =
-  'border border-black/20 bg-transparent text-black hover:bg-black/10 dark:bg-transparent dark:text-black dark:hover:bg-black/10'
-
 export function QuizSection({
   otazkaId,
   maPdf,
@@ -40,54 +36,59 @@ export function QuizSection({
   const generating = kviz?.stav === 'generating' || generate.isPending
 
   return (
-    <section className='rounded-3xl bg-block-lilac p-6 text-black sm:p-8'>
-      <div className='flex flex-wrap items-start justify-between gap-4'>
-        <div className='max-w-xl space-y-2'>
-          <h2 className='flex items-center gap-2.5 text-[26px] leading-tight font-[540] tracking-[-0.025em]'>
-            <Sparkles className='size-5' /> Opakovací kvíz
-          </h2>
-          <p className='text-[15px] font-[340] text-black/70'>
-            {!maPdf
-              ? 'Nejdřív nahraj PDF, z kterého se kvíz vytvoří.'
-              : '20 otázek z tohoto PDF: 14 klikacích a 6 otevřených. Kvíz se můžeš učit opakovaně.'}
-          </p>
+    <section className='rounded-xl bg-card p-5 shadow-[var(--shadow-card)] sm:p-6'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
+        <div className='flex gap-4'>
+          <span className='flex size-14 shrink-0 items-center justify-center rounded-lg bg-block-lilac text-black'>
+            <Sparkles className='size-6' />
+          </span>
+          <div className='space-y-1'>
+            <h2 className='text-xl leading-tight font-bold tracking-[-0.02em]'>Opakovací kvíz</h2>
+            <p className='max-w-xl text-sm text-muted-foreground'>
+              {!maPdf
+                ? 'Nejdřív nahraj PDF, z kterého se kvíz vytvoří.'
+                : '20 otázek z tohoto PDF: 14 klikacích a 6 otevřených. Kvíz se můžeš učit opakovaně.'}
+            </p>
+          </div>
         </div>
 
         {maPdf && !isLoading && (!kviz || kviz.stav === 'error') && (
-          <Button onClick={start} disabled={generating} className={DARK_PILL}>
+          <Button onClick={start} disabled={generating} className='shrink-0'>
             {generating ? <Loader2 className='animate-spin' /> : <Sparkles />}
-            {generating ? 'Generuji kvíz…' : 'Vytvořit kvíz'}
+            {generating ? 'Generuji…' : 'Vytvořit kvíz'}
           </Button>
         )}
       </div>
 
       {maPdf && kviz?.stav === 'generating' && (
-        <p className='mt-5 flex items-center gap-2 text-sm font-[340] text-black/70'>
+        <p className='mt-4 flex items-center gap-2 text-sm text-muted-foreground'>
           <Loader2 className='size-4 animate-spin' /> AI právě skládá otázky z tvého PDF.
           Obvykle to trvá 10–30 sekund.
         </p>
       )}
 
       {maPdf && kviz?.stav === 'error' && (
-        <div className='mt-5 space-y-3'>
-          <p className='text-sm font-[480] text-black'>{kviz.chyba ?? 'Generování se nepovedlo.'}</p>
-          <Button onClick={start} disabled={generating} className={DARK_PILL}>
+        <div className='mt-4 space-y-3'>
+          <p className='text-sm font-semibold text-destructive'>
+            {kviz.chyba ?? 'Generování se nepovedlo.'}
+          </p>
+          <Button onClick={start} disabled={generating}>
             <RefreshCw /> Zkusit znovu
           </Button>
         </div>
       )}
 
       {maPdf && kviz?.stav === 'ready' && (
-        <div className='mt-6 flex flex-wrap items-center gap-2'>
-          <Button asChild className={DARK_PILL}>
+        <div className='mt-5 flex flex-wrap items-center gap-2'>
+          <Button asChild>
             <Link to='/kviz/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
               <CheckCircle2 /> Spustit kvíz
             </Link>
           </Button>
           <Button
+            variant='outline'
             onClick={() => setConfirmRegenerate(true)}
             disabled={generating}
-            className={LIGHT_PILL}
           >
             <RefreshCw /> Vygenerovat nový
           </Button>
@@ -95,7 +96,6 @@ export function QuizSection({
             variant='ghost'
             onClick={() => setConfirmDelete(true)}
             disabled={generating}
-            className='text-black hover:bg-black/10 dark:text-black dark:hover:bg-black/10'
           >
             <Trash2 /> Smazat kvíz
           </Button>

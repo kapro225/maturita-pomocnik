@@ -70,7 +70,7 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
       </Button>
       <button
         type='button'
-        className='mx-auto text-sm font-[480] text-foreground underline decoration-1 underline-offset-4 hover:opacity-70'
+        className='mx-auto text-[13px] font-semibold text-muted-foreground underline decoration-1 underline-offset-4 hover:text-foreground'
         onClick={() => setMode(isRegister ? 'login' : 'register')}
       >
         {isRegister ? 'Už mám účet, přihlásit se' : 'Nemám účet, zaregistrovat se'}
