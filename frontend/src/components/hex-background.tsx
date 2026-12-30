@@ -103,7 +103,7 @@ export function HexBackground() {
       cv.style.width = `${width}px`
       cv.style.height = `${height}px`
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = Math.max(16, Math.min(44, Math.round((width * height) / 52000)))
+      const count = Math.max(24, Math.min(90, Math.round((width * height) / 22000)))
       particles = Array.from({ length: count }, () => createParticle())
     }
 
