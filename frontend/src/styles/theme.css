@@ -7,7 +7,7 @@
   /* Světlý režim: výraznější béžové pozadí, béžovohnědé rámečky karet, teplý nádech */
   --background: #efe2cc;
   --foreground: #1f1813;
-  --card: #e3d2b8;
+  --card: #d7be9c;
   --card-foreground: #1f1813;
   --popover: #f8f0e1;
   --popover-foreground: #1f1813;
@@ -17,10 +17,10 @@
   --secondary-foreground: #1f1813;
   --muted: #e9dbc4;
   --muted-foreground: #6b5946;
-  --accent: #d8c4a7;
+  --accent: #cbb08c;
   --accent-foreground: #1f1813;
   --destructive: #c2185b;
-  --border: #cfbb9f;
+  --border: #c9b08d;
   --input: #bfa98d;
   --ring: #0070d1;
 
