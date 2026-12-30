@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Check, RotateCcw, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +8,7 @@ import { Main } from '@/components/layout/main'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { cn } from '@/lib/utils'
-import { useKviz, useOtazka, type KvizOtazka } from '@/features/okruhy/hooks'
+import { useKviz, useOtazka, useZaznamAktivity, type KvizOtazka } from '@/features/okruhy/hooks'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 const BLACK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
@@ -29,6 +29,17 @@ function KvizPlayer({
   const [openText, setOpenText] = useState('')
   const [results, setResults] = useState<boolean[]>([])
   const [finished, setFinished] = useState(false)
+  const zaznam = useZaznamAktivity()
+  const recordedRef = useRef(false)
+
+  useEffect(() => {
+    if (finished && !recordedRef.current) {
+      recordedRef.current = true
+      zaznam.mutate()
+    }
+    if (!finished) recordedRef.current = false
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished])
 
   const question = otazky[index]
   const total = otazky.length

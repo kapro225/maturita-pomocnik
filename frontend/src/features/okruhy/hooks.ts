@@ -90,6 +90,7 @@ export function usePatchOtazka(okruhId: number) {
       qc.invalidateQueries({ queryKey: okruhyKey })
       qc.setQueryData(otazkaKey(otazka.id), otazka)
       qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
+      qc.invalidateQueries({ queryKey: ['aktivita'] })
     },
   })
 }
@@ -113,6 +114,7 @@ export function useUploadPdf(otazkaId: number) {
       qc.setQueryData(otazkaKey(otazkaId), otazka)
       qc.invalidateQueries({ queryKey: okruhyKey })
       qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
+      qc.invalidateQueries({ queryKey: ['aktivita'] })
     },
   })
 }
@@ -199,7 +201,10 @@ export function useGenerateKviz(otazkaId: number) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api<Kviz>(`/otazky/${otazkaId}/kviz`, { method: 'POST' }),
-    onSuccess: (kviz) => qc.setQueryData(kvizKey(otazkaId), kviz),
+    onSuccess: (kviz) => {
+      qc.setQueryData(kvizKey(otazkaId), kviz)
+      qc.invalidateQueries({ queryKey: ['aktivita'] })
+    },
   })
 }
 
@@ -208,5 +213,27 @@ export function useDeleteKviz(otazkaId: number) {
   return useMutation({
     mutationFn: () => api(`/otazky/${otazkaId}/kviz`, { method: 'DELETE' }),
     onSuccess: () => qc.setQueryData(kvizKey(otazkaId), null),
+  })
+}
+
+
+export type AktivitaDen = {
+  den: string
+  pocet: number
+}
+
+export function useAktivita() {
+  return useQuery({
+    queryKey: ['aktivita'],
+    queryFn: () => api<AktivitaDen[]>('/aktivita'),
+    staleTime: 0,
+  })
+}
+
+export function useZaznamAktivity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api('/aktivita', { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['aktivita'] }),
   })
 }

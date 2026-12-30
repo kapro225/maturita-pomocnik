@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.ai import AiError, extract_pdf_text, generate_questions
 from app.auth import hash_password, verify_password
-from app.models import AiVyuziti, Kviz, KvizOtazka, Okruh, Otazka, User, utcnow
+from app.models import Aktivita, AiVyuziti, Kviz, KvizOtazka, Okruh, Otazka, User, utcnow
 from app.schemas import (
+    AktivitaOut,
     KvizOtazkaOut,
     KvizOut,
     LoginIn,
@@ -90,6 +91,17 @@ def copy_templates_for(db: Session, user: User) -> None:
             ],
         )
         db.add(okruh)
+
+
+def record_activity(db: Session, user: User, amount: int = 1) -> None:
+    den = datetime.now(timezone.utc).date()
+    row = db.scalar(
+        select(Aktivita).where(Aktivita.user_id == user.id, Aktivita.den == den)
+    )
+    if row is None:
+        db.add(Aktivita(user_id=user.id, den=den, pocet=amount))
+    else:
+        row.pocet += amount
 
 
 @router.post("/register", status_code=201)
@@ -228,6 +240,10 @@ def get_otazka(otazka_id: int, user: User = Me, db: Session = DB):
 def patch_otazka(otazka_id: int, body: OtazkaPatch, user: User = Me, db: Session = DB):
     otazka = get_otazka_or_404(db, otazka_id, user)
     data = body.model_dump(exclude_unset=True)
+    status_changed = any(
+        data.get(key) is not None and data[key] != getattr(otazka, key)
+        for key in ("umim", "problem")
+    )
     if data.get("nazev") is not None:
         otazka.nazev = data["nazev"].strip()
     if data.get("umim") is not None:
@@ -237,6 +253,8 @@ def patch_otazka(otazka_id: int, body: OtazkaPatch, user: User = Me, db: Session
     if data.get("poradi") is not None:
         otazka.poradi = data["poradi"]
     otazka.upraveno = utcnow()
+    if status_changed:
+        record_activity(db, user)
     db.commit()
     return otazka_out(otazka)
 
@@ -274,6 +292,7 @@ async def upload_pdf(
     otazka.pdf_klic = new_key
     otazka.pdf_nazev = (file.filename or "vypracovani.pdf")[:500]
     otazka.upraveno = utcnow()
+    record_activity(db, user)
     db.commit()
     if old_key:
         storage.delete(old_key)
@@ -431,6 +450,7 @@ def create_kviz(
         )
 
     _spend_ai_credit(db, user)
+    record_activity(db, user)
     if kviz is None:
         kviz = Kviz(otazka_id=otazka.id, stav="generating")
         db.add(kviz)
@@ -461,4 +481,22 @@ def delete_kviz(otazka_id: int, user: User = Me, db: Session = DB):
     if kviz is not None:
         db.delete(kviz)
         db.commit()
+    return {"ok": True}
+
+
+@router.get("/aktivita", response_model=list[AktivitaOut])
+def get_aktivita(user: User = Me, db: Session = DB):
+    od = datetime.now(timezone.utc).date() - timedelta(days=182)
+    rows = db.scalars(
+        select(Aktivita)
+        .where(Aktivita.user_id == user.id, Aktivita.den >= od)
+        .order_by(Aktivita.den)
+    ).all()
+    return [AktivitaOut(den=r.den, pocet=r.pocet) for r in rows]
+
+
+@router.post("/aktivita")
+def add_aktivita(user: User = Me, db: Session = DB):
+    record_activity(db, user)
+    db.commit()
     return {"ok": True}

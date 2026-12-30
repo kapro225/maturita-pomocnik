@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -78,3 +78,8 @@ class KvizOut(BaseModel):
 
 class OtazkaPrehledOut(OtazkaOut):
     okruh_nazev: str
+
+
+class AktivitaOut(BaseModel):
+    den: date
+    pocet: int

@@ -130,3 +130,33 @@ def test_filter_is_isolated_between_accounts(seeded):
     b.post("/api/register", json={"username": "bbb", "password": "heslo123"})
     assert b.get("/api/otazky?filtr=problem").json() == []
     assert b.get("/api/otazky?filtr=umim").json() == []
+
+
+def test_activity_is_recorded_and_returned(client):
+    from datetime import datetime, timezone
+
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert client.get("/api/aktivita").json() == []
+
+    okruh = client.post("/api/okruhy", json={"nazev": "Aktivita"}).json()
+    otazka = client.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "Q"}).json()
+
+    client.patch(f"/api/otazky/{otazka['id']}", json={"umim": True})
+    client.patch(f"/api/otazky/{otazka['id']}", json={"umim": False})
+    client.patch(f"/api/otazky/{otazka['id']}", json={"problem": True})
+    client.put(f"/api/otazky/{otazka['id']}/pdf", files={"file": ("a.pdf", PDF, "application/pdf")})
+    assert client.post("/api/aktivita").status_code == 200
+
+    data = client.get("/api/aktivita").json()
+    assert data == [{"den": today, "pocet": 5}]
+
+
+def test_activity_is_isolated_between_accounts(seeded):
+    a = new_client(seeded)
+    a.post("/api/register", json={"username": "aaa", "password": "heslo123"})
+    a.post("/api/aktivita")
+    assert len(a.get("/api/aktivita").json()) == 1
+
+    b = new_client(seeded)
+    b.post("/api/register", json={"username": "bbb", "password": "heslo123"})
+    assert b.get("/api/aktivita").json() == []

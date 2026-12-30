@@ -101,3 +101,13 @@ class AiVyuziti(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("uzivatel.id", ondelete="CASCADE"))
     den: Mapped[date] = mapped_column(Date)
     pocet: Mapped[int] = mapped_column(default=0)
+
+
+class Aktivita(Base):
+    __tablename__ = "aktivita"
+    __table_args__ = (UniqueConstraint("user_id", "den", name="uq_aktivita_user_den"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("uzivatel.id", ondelete="CASCADE"))
+    den: Mapped[date] = mapped_column(Date)
+    pocet: Mapped[int] = mapped_column(default=1)

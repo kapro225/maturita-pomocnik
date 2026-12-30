@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { ActivityCalendar } from './activity-calendar'
 import { blockColorFor, problemStatColor } from './colors'
 import { useCreateOkruh, useOkruhy } from './hooks'
 
@@ -97,14 +98,16 @@ export function Dashboard() {
           <MaturitaCountdown days={dniDoMaturity} />
         </div>
 
+        <ActivityCalendar />
+
         {isLoading ? (
-          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
+          <div className='mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className='aspect-[4/3] rounded-[20px]' />
             ))}
           </div>
         ) : data?.length === 0 ? (
-          <div className='mt-10 flex flex-col items-start gap-4 rounded-[20px] bg-card p-8'>
+          <div className='mt-8 flex flex-col items-start gap-4 rounded-[20px] bg-card p-8'>
             <p className='text-xl font-medium tracking-[-0.02em]'>
               Zatím nemáš žádné okruhy. Začni prvním, třeba ICT1.
             </p>
@@ -113,7 +116,7 @@ export function Dashboard() {
             </Button>
           </div>
         ) : (
-          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
+          <div className='mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             {data?.map((okruh) => {
               const procento = okruh.pocet ? Math.round((okruh.umim / okruh.pocet) * 100) : 0
               return (
