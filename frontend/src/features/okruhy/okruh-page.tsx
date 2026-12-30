@@ -54,17 +54,22 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
   function handleDeleteOtazka() {
     if (!otazkaKSmazani) return
     deleteOtazka.mutate(otazkaKSmazani.id, {
-      onSuccess: () => toast.success('Otázka smazána'),
+      onSuccess: () => toast.success('Otázka přesunuta do koše'),
       onError: (err) => toast.error(errorMessage(err)),
     })
     setOtazkaKSmazani(null)
   }
 
-  function handleDelete() {
-    deleteOkruh.mutate(okruhId, {
-      onSuccess: () => navigate({ to: '/', replace: true }),
-      onError: (err) => toast.error(errorMessage(err)),
-    })
+  async function handleDelete() {
+    try {
+      await deleteOkruh.mutateAsync(okruhId)
+      setConfirmDelete(false)
+      toast.success('Okruh přesunut do koše')
+      navigate({ to: '/', replace: true })
+    } catch (err) {
+      setConfirmDelete(false)
+      toast.error(errorMessage(err))
+    }
   }
 
   return (
@@ -236,9 +241,9 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
       <ConfirmDialog
         open={otazkaKSmazani !== null}
         onOpenChange={(open) => !open && setOtazkaKSmazani(null)}
-        title='Smazat otázku?'
-        desc={`Smaže se otázka „${otazkaKSmazani?.nazev ?? ''}“ včetně jejího PDF. Tuto akci nejde vrátit.`}
-        confirmText='Smazat'
+        title='Přesunout otázku do koše?'
+        desc={`Otázka „${otazkaKSmazani?.nazev ?? ''}“ i s PDF se přesune do koše. Můžeš ji tam 24 hodin obnovit.`}
+        confirmText='Přesunout do koše'
         destructive
         handleConfirm={handleDeleteOtazka}
       />
@@ -246,10 +251,11 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title='Smazat okruh?'
-        desc='Smažou se všechny otázky v okruhu a jejich PDF. Tuto akci nejde vrátit.'
-        confirmText='Smazat'
+        title='Přesunout okruh do koše?'
+        desc='Okruh i všechny jeho otázky a PDF se přesunou do koše. Můžeš je tam 24 hodin obnovit.'
+        confirmText='Přesunout do koše'
         destructive
+        isLoading={deleteOkruh.isPending}
         handleConfirm={handleDelete}
       />
     </>

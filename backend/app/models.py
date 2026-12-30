@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Date, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -29,6 +29,9 @@ class Okruh(Base):
     nazev: Mapped[str] = mapped_column(String(200))
     poradi: Mapped[int] = mapped_column(default=0)
     vytvoreno: Mapped[datetime] = mapped_column(default=utcnow)
+    smazano: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None, nullable=True
+    )
 
     otazky: Mapped[list["Otazka"]] = relationship(
         back_populates="okruh",
@@ -49,6 +52,9 @@ class Otazka(Base):
     pdf_klic: Mapped[str | None] = mapped_column(String(500), default=None)
     pdf_nazev: Mapped[str | None] = mapped_column(String(500), default=None)
     upraveno: Mapped[datetime] = mapped_column(default=utcnow)
+    smazano: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None, nullable=True
+    )
 
     okruh: Mapped[Okruh] = relationship(back_populates="otazky")
     kviz: Mapped["Kviz | None"] = relationship(

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
@@ -10,6 +10,7 @@ from app.auth import hash_password, verify_password
 from app.models import Aktivita, AiVyuziti, Kviz, KvizOtazka, Okruh, Otazka, User, utcnow
 from app.schemas import (
     AktivitaOut,
+    KosPolozkaOut,
     KvizOtazkaOut,
     KvizOut,
     LoginIn,
@@ -25,6 +26,8 @@ from app.schemas import (
 
 router = APIRouter(prefix="/api")
 
+TRASH_RETENTION = timedelta(hours=24)
+
 
 def get_session(request: Request):
     factory = request.app.state.session_factory
@@ -36,11 +39,57 @@ def get_storage(request: Request):
     return request.app.state.storage
 
 
+def _utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _permanent_delete_okruh(db: Session, storage, okruh: Okruh) -> None:
+    for otazka in list(okruh.otazky):
+        if otazka.pdf_klic:
+            storage.delete(otazka.pdf_klic)
+    db.delete(okruh)
+
+
+def purge_expired_trash(db: Session, storage) -> None:
+    """Natrvalo smaže položky, které jsou v koši déle než 24 hodin."""
+    limit = datetime.now(timezone.utc) - TRASH_RETENTION
+    changed = False
+    deleted_okruh_ids: set[int] = set()
+
+    okruhy = db.scalars(
+        select(Okruh).where(Okruh.smazano.is_not(None), Okruh.smazano <= limit)
+    ).all()
+    for okruh in okruhy:
+        deleted_okruh_ids.add(okruh.id)
+        _permanent_delete_okruh(db, storage, okruh)
+        changed = True
+
+    otazky = db.scalars(
+        select(Otazka).where(Otazka.smazano.is_not(None), Otazka.smazano <= limit)
+    ).all()
+    for otazka in otazky:
+        if otazka.okruh_id in deleted_okruh_ids:
+            continue
+        if otazka.pdf_klic:
+            storage.delete(otazka.pdf_klic)
+        db.delete(otazka)
+        changed = True
+
+    if changed:
+        db.commit()
+
+
 def current_user(request: Request, db: Session = Depends(get_session)) -> User:
     user_id = request.session.get("user_id")
     user = db.get(User, user_id) if user_id else None
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Nepřihlášen")
+    try:
+        purge_expired_trash(db, request.app.state.storage)
+    except Exception:
+        db.rollback()
     return user
 
 
@@ -51,14 +100,19 @@ Me = Depends(current_user)
 
 def get_okruh_or_404(db: Session, okruh_id: int, user: User) -> Okruh:
     okruh = db.get(Okruh, okruh_id)
-    if okruh is None or okruh.user_id != user.id:
+    if okruh is None or okruh.user_id != user.id or okruh.smazano is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Okruh nenalezen")
     return okruh
 
 
 def get_otazka_or_404(db: Session, otazka_id: int, user: User) -> Otazka:
     otazka = db.get(Otazka, otazka_id)
-    if otazka is None or otazka.okruh.user_id != user.id:
+    if (
+        otazka is None
+        or otazka.okruh.user_id != user.id
+        or otazka.okruh.smazano is not None
+        or otazka.smazano is not None
+    ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Otázka nenalezena")
     return otazka
 
@@ -152,8 +206,11 @@ def list_okruhy(user: User = Me, db: Session = DB):
             func.count(Otazka.id).filter(Otazka.umim.is_(True)),
             func.count(Otazka.id).filter(Otazka.problem.is_(True)),
         )
-        .outerjoin(Otazka, Otazka.okruh_id == Okruh.id)
-        .where(Okruh.user_id == user.id)
+        .outerjoin(
+            Otazka,
+            (Otazka.okruh_id == Okruh.id) & (Otazka.smazano.is_(None)),
+        )
+        .where(Okruh.user_id == user.id, Okruh.smazano.is_(None))
         .group_by(Okruh.id)
         .order_by(Okruh.poradi, Okruh.id)
     ).all()
@@ -184,26 +241,23 @@ def patch_okruh(okruh_id: int, body: OkruhPatch, user: User = Me, db: Session = 
 
 
 @router.delete("/okruhy/{okruh_id}")
-def delete_okruh(okruh_id: int, user: User = Me, db: Session = DB, storage=Store):
+def delete_okruh(okruh_id: int, user: User = Me, db: Session = DB):
     okruh = get_okruh_or_404(db, okruh_id, user)
-    for otazka in okruh.otazky:
-        if otazka.pdf_klic:
-            storage.delete(otazka.pdf_klic)
-    db.delete(okruh)
+    okruh.smazano = utcnow()
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "presunuto_do_kose": True}
 
 
 @router.get("/okruhy/{okruh_id}/otazky", response_model=list[OtazkaOut])
 def list_otazky(okruh_id: int, user: User = Me, db: Session = DB):
     okruh = get_okruh_or_404(db, okruh_id, user)
-    return [otazka_out(o) for o in okruh.otazky]
+    return [otazka_out(o) for o in okruh.otazky if o.smazano is None]
 
 
 @router.post("/okruhy/{okruh_id}/otazky", response_model=OtazkaOut, status_code=201)
 def create_otazka(okruh_id: int, body: OtazkaIn, user: User = Me, db: Session = DB):
     okruh = get_okruh_or_404(db, okruh_id, user)
-    max_poradi = max((o.poradi for o in okruh.otazky), default=0)
+    max_poradi = max((o.poradi for o in okruh.otazky if o.smazano is None), default=0)
     otazka = Otazka(okruh_id=okruh.id, nazev=body.nazev.strip(), poradi=max_poradi + 1)
     db.add(otazka)
     db.commit()
@@ -217,7 +271,11 @@ def list_vsechny_otazky(filtr: str | None = None, user: User = Me, db: Session =
     stmt = (
         select(Otazka, Okruh.nazev)
         .join(Okruh, Otazka.okruh_id == Okruh.id)
-        .where(Okruh.user_id == user.id)
+        .where(
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_(None),
+        )
     )
     if filtr == "problem":
         stmt = stmt.where(Otazka.problem.is_(True))
@@ -260,13 +318,11 @@ def patch_otazka(otazka_id: int, body: OtazkaPatch, user: User = Me, db: Session
 
 
 @router.delete("/otazky/{otazka_id}")
-def delete_otazka(otazka_id: int, user: User = Me, db: Session = DB, storage=Store):
+def delete_otazka(otazka_id: int, user: User = Me, db: Session = DB):
     otazka = get_otazka_or_404(db, otazka_id, user)
-    if otazka.pdf_klic:
-        storage.delete(otazka.pdf_klic)
-    db.delete(otazka)
+    otazka.smazano = utcnow()
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "presunuto_do_kose": True}
 
 
 @router.put("/otazky/{otazka_id}/pdf", response_model=OtazkaOut)
@@ -497,5 +553,139 @@ def get_aktivita(user: User = Me, db: Session = DB):
 @router.post("/aktivita")
 def add_aktivita(user: User = Me, db: Session = DB):
     record_activity(db, user)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/kos", response_model=list[KosPolozkaOut])
+def get_kos(user: User = Me, db: Session = DB):
+    now = datetime.now(timezone.utc)
+    items: list[KosPolozkaOut] = []
+
+    okruhy = db.scalars(
+        select(Okruh)
+        .where(Okruh.user_id == user.id, Okruh.smazano.is_not(None))
+        .order_by(Okruh.smazano.desc())
+    ).all()
+    for okruh in okruhy:
+        zbyva = int((_utc(okruh.smazano) + TRASH_RETENTION - now).total_seconds())
+        items.append(
+            KosPolozkaOut(
+                typ="okruh",
+                id=okruh.id,
+                nazev=okruh.nazev,
+                pocet_otazek=len(okruh.otazky),
+                zbyva_sekund=max(0, zbyva),
+            )
+        )
+
+    otazky = db.execute(
+        select(Otazka, Okruh.nazev)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_not(None),
+        )
+        .order_by(Otazka.smazano.desc())
+    ).all()
+    for otazka, okruh_nazev in otazky:
+        zbyva = int((_utc(otazka.smazano) + TRASH_RETENTION - now).total_seconds())
+        items.append(
+            KosPolozkaOut(
+                typ="otazka",
+                id=otazka.id,
+                nazev=otazka.nazev,
+                okruh_id=otazka.okruh_id,
+                okruh_nazev=okruh_nazev,
+                ma_pdf=otazka.pdf_klic is not None,
+                zbyva_sekund=max(0, zbyva),
+            )
+        )
+
+    items.sort(key=lambda i: i.zbyva_sekund)
+    return items
+
+
+def _trashed_okruh_or_404(db: Session, okruh_id: int, user: User) -> Okruh:
+    okruh = db.scalar(
+        select(Okruh).where(
+            Okruh.id == okruh_id,
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_not(None),
+        )
+    )
+    if okruh is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "V koši nenalezeno")
+    return okruh
+
+
+def _trashed_otazka_or_404(db: Session, otazka_id: int, user: User) -> Otazka:
+    otazka = db.scalar(
+        select(Otazka)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(
+            Otazka.id == otazka_id,
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_not(None),
+        )
+    )
+    if otazka is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "V koši nenalezeno")
+    return otazka
+
+
+@router.post("/kos/{typ}/{polozka_id}/obnovit")
+def restore_from_kos(typ: str, polozka_id: int, user: User = Me, db: Session = DB):
+    if typ == "okruh":
+        okruh = _trashed_okruh_or_404(db, polozka_id, user)
+        okruh.smazano = None
+    elif typ == "otazka":
+        otazka = _trashed_otazka_or_404(db, polozka_id, user)
+        otazka.smazano = None
+    else:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý typ položky")
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/kos/{typ}/{polozka_id}")
+def delete_from_kos(typ: str, polozka_id: int, user: User = Me, db: Session = DB, storage=Store):
+    if typ == "okruh":
+        okruh = _trashed_okruh_or_404(db, polozka_id, user)
+        _permanent_delete_okruh(db, storage, okruh)
+    elif typ == "otazka":
+        otazka = _trashed_otazka_or_404(db, polozka_id, user)
+        if otazka.pdf_klic:
+            storage.delete(otazka.pdf_klic)
+        db.delete(otazka)
+    else:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý typ položky")
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/kos")
+def empty_kos(user: User = Me, db: Session = DB, storage=Store):
+    okruhy = db.scalars(
+        select(Okruh).where(Okruh.user_id == user.id, Okruh.smazano.is_not(None))
+    ).all()
+    deleted_okruh_ids = {o.id for o in okruhy}
+    for okruh in okruhy:
+        _permanent_delete_okruh(db, storage, okruh)
+
+    otazky = db.scalars(
+        select(Otazka)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(Okruh.user_id == user.id, Otazka.smazano.is_not(None))
+    ).all()
+    for otazka in otazky:
+        if otazka.okruh_id in deleted_okruh_ids:
+            continue
+        if otazka.pdf_klic:
+            storage.delete(otazka.pdf_klic)
+        db.delete(otazka)
+
     db.commit()
     return {"ok": True}

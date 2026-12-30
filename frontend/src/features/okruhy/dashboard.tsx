@@ -67,34 +67,41 @@ export function Dashboard() {
           </Button>
         </section>
 
-        <div className='mt-8 flex flex-wrap items-center gap-x-10 gap-y-5'>
-          <div className='flex flex-wrap gap-x-8 gap-y-2'>
-            <div className='flex items-baseline gap-2'>
-              <span className='text-2xl font-medium tracking-[-0.03em]'>{celkem}</span>
-              <span className='text-sm text-muted-foreground'>otázek celkem</span>
+        <div className='mt-8'>
+          <div className='flex items-center gap-4 sm:gap-10'>
+            <div className='flex min-w-0 flex-1 flex-wrap gap-x-3.5 gap-y-2 sm:flex-none sm:gap-x-8'>
+              <div className='flex items-baseline gap-1.5 sm:gap-2'>
+                <span className='text-[22px] font-medium tracking-[-0.03em] sm:text-2xl'>
+                  {celkem}
+                </span>
+                <span className='text-[13px] text-muted-foreground sm:text-sm'>
+                  otázek celkem
+                </span>
+              </div>
+              <div className='flex items-baseline gap-1.5 sm:gap-2'>
+                <span className='text-[22px] font-medium tracking-[-0.03em] text-success sm:text-2xl'>
+                  {umim}
+                </span>
+                <span className='text-[13px] text-muted-foreground sm:text-sm'>umím</span>
+              </div>
+              <div className='flex items-baseline gap-1.5 sm:gap-2'>
+                <span
+                  className={cn(
+                    'text-[22px] font-medium tracking-[-0.03em] sm:text-2xl',
+                    problemStatColor(problem)
+                  )}
+                >
+                  {problem}
+                </span>
+                <span className='text-[13px] text-muted-foreground sm:text-sm'>problémových</span>
+              </div>
             </div>
-            <div className='flex items-baseline gap-2'>
-              <span className='text-2xl font-medium tracking-[-0.03em] text-success'>{umim}</span>
-              <span className='text-sm text-muted-foreground'>umím</span>
-            </div>
-            <div className='flex items-baseline gap-2'>
-              <span
-                className={cn(
-                  'text-2xl font-medium tracking-[-0.03em]',
-                  problemStatColor(problem)
-                )}
-              >
-                {problem}
-              </span>
-              <span className='text-sm text-muted-foreground'>problémových</span>
-            </div>
+
+            <ProgressRing percent={celkem ? Math.round((umim / celkem) * 100) : 0} />
+
+            <MaturitaCountdown days={dniDoMaturity} className='ms-auto hidden sm:block' />
           </div>
-
-          <ProgressRing
-            percent={celkem ? Math.round((umim / celkem) * 100) : 0}
-          />
-
-          <MaturitaCountdown days={dniDoMaturity} />
+          <MaturitaCountdown days={dniDoMaturity} className='mt-4 sm:hidden' />
         </div>
 
         {isLoading ? (
@@ -219,7 +226,7 @@ function ProgressRing({ percent }: { percent: number }) {
 
   return (
     <div
-      className='flex items-center gap-3'
+      className='flex shrink-0 items-center gap-2.5 sm:gap-3'
       role='img'
       aria-label={`Umíš ${percent} % otázek`}
     >
@@ -251,7 +258,7 @@ function ProgressRing({ percent }: { percent: number }) {
           {percent} %
         </span>
       </div>
-      <span className='text-sm text-muted-foreground'>umíš</span>
+      <span className='text-[13px] text-muted-foreground sm:text-sm'>umíš</span>
     </div>
   )
 }
@@ -266,11 +273,11 @@ function daysUntilMaturita(): number {
   return Math.ceil((MATURITA_DATE.getTime() - today.getTime()) / 86_400_000)
 }
 
-function MaturitaCountdown({ days }: { days: number }) {
+function MaturitaCountdown({ days, className }: { days: number; className?: string }) {
   const suffix = days === 1 ? 'den' : days >= 2 && days <= 4 ? 'dny' : 'dní'
 
   return (
-    <p className='text-sm text-muted-foreground sm:ms-auto'>
+    <p className={cn('text-sm text-muted-foreground', className)}>
       {days > 0 ? (
         <>
           Maturita přibližně za{' '}

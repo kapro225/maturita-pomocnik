@@ -83,3 +83,14 @@ class OtazkaPrehledOut(OtazkaOut):
 class AktivitaOut(BaseModel):
     den: date
     pocet: int
+
+
+class KosPolozkaOut(BaseModel):
+    typ: str
+    id: int
+    nazev: str
+    okruh_id: int | None = None
+    okruh_nazev: str | None = None
+    pocet_otazek: int | None = None
+    ma_pdf: bool | None = None
+    zbyva_sekund: int

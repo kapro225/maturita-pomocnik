@@ -50,7 +50,11 @@ export function useDeleteOkruh() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api(`/okruhy/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: okruhyKey }),
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: otazkyKey(id) })
+      qc.invalidateQueries({ queryKey: okruhyKey })
+      qc.invalidateQueries({ queryKey: ['kos'] })
+    },
   })
 }
 
@@ -127,6 +131,7 @@ export function useDeleteOtazka(okruhId: number) {
       qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
       qc.invalidateQueries({ queryKey: okruhyKey })
       qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
+      qc.invalidateQueries({ queryKey: ['kos'] })
     },
   })
 }
@@ -235,5 +240,59 @@ export function useZaznamAktivity() {
   return useMutation({
     mutationFn: () => api('/aktivita', { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['aktivita'] }),
+  })
+}
+
+
+export type KosPolozka = {
+  typ: 'okruh' | 'otazka'
+  id: number
+  nazev: string
+  okruh_id: number | null
+  okruh_nazev: string | null
+  pocet_otazek: number | null
+  ma_pdf: boolean | null
+  zbyva_sekund: number
+}
+
+export type KosVstup = { typ: 'okruh' | 'otazka'; id: number }
+
+export function useKos() {
+  return useQuery({
+    queryKey: ['kos'],
+    queryFn: () => api<KosPolozka[]>('/kos'),
+    staleTime: 0,
+  })
+}
+
+function invalidatePoKosi(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['kos'] })
+  qc.invalidateQueries({ queryKey: okruhyKey })
+  qc.invalidateQueries({ queryKey: ['otazky'] })
+}
+
+export function useObnovitZKose() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ typ, id }: KosVstup) =>
+      api(`/kos/${typ}/${id}/obnovit`, { method: 'POST' }),
+    onSuccess: () => invalidatePoKosi(qc),
+  })
+}
+
+export function useSmazatZKoseNavzdy() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ typ, id }: KosVstup) =>
+      api(`/kos/${typ}/${id}`, { method: 'DELETE' }),
+    onSuccess: () => invalidatePoKosi(qc),
+  })
+}
+
+export function useVysypatKos() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api('/kos', { method: 'DELETE' }),
+    onSuccess: () => invalidatePoKosi(qc),
   })
 }
