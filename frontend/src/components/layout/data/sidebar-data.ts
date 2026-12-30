@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, GraduationCap, LayoutDashboard } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, GraduationCap, LayoutDashboard } from 'lucide-react'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
@@ -32,6 +32,11 @@ export const sidebarData: SidebarData = {
           title: 'Naučené',
           url: '/naucene',
           icon: CheckCircle2,
+        },
+        {
+          title: 'Aktivita',
+          url: '/aktivita',
+          icon: CalendarDays,
         },
       ],
     },
