@@ -66,19 +66,25 @@ export function Dashboard() {
           </Button>
         </section>
 
-        <div className='mt-8 flex flex-wrap gap-x-8 gap-y-2'>
-          <div className='flex items-baseline gap-2'>
-            <span className='text-2xl font-medium tracking-[-0.03em]'>{celkem}</span>
-            <span className='text-sm text-muted-foreground'>otázek celkem</span>
+        <div className='mt-8 flex flex-wrap items-center gap-x-10 gap-y-5'>
+          <div className='flex flex-wrap gap-x-8 gap-y-2'>
+            <div className='flex items-baseline gap-2'>
+              <span className='text-2xl font-medium tracking-[-0.03em]'>{celkem}</span>
+              <span className='text-sm text-muted-foreground'>otázek celkem</span>
+            </div>
+            <div className='flex items-baseline gap-2'>
+              <span className='text-2xl font-medium tracking-[-0.03em] text-success'>{umim}</span>
+              <span className='text-sm text-muted-foreground'>umím</span>
+            </div>
+            <div className='flex items-baseline gap-2'>
+              <span className='text-2xl font-medium tracking-[-0.03em]'>{problem}</span>
+              <span className='text-sm text-muted-foreground'>problémových</span>
+            </div>
           </div>
-          <div className='flex items-baseline gap-2'>
-            <span className='text-2xl font-medium tracking-[-0.03em] text-success'>{umim}</span>
-            <span className='text-sm text-muted-foreground'>umím</span>
-          </div>
-          <div className='flex items-baseline gap-2'>
-            <span className='text-2xl font-medium tracking-[-0.03em]'>{problem}</span>
-            <span className='text-sm text-muted-foreground'>problémových</span>
-          </div>
+
+          <ProgressRing
+            percent={celkem ? Math.round((umim / celkem) * 100) : 0}
+          />
         </div>
 
         {isLoading ? (
@@ -187,5 +193,50 @@ export function Dashboard() {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+
+function ProgressRing({ percent }: { percent: number }) {
+  const radius = 32
+  const circumference = 2 * Math.PI * radius
+  const offset = circumference * (1 - Math.min(100, Math.max(0, percent)) / 100)
+
+  return (
+    <div
+      className='flex items-center gap-3'
+      role='img'
+      aria-label={`Umíš ${percent} % otázek`}
+    >
+      <div className='relative size-[76px] shrink-0'>
+        <svg viewBox='0 0 80 80' className='size-full -rotate-90'>
+          <circle
+            cx='40'
+            cy='40'
+            r={radius}
+            fill='none'
+            strokeWidth='6'
+            className='text-border'
+            stroke='currentColor'
+          />
+          <circle
+            cx='40'
+            cy='40'
+            r={radius}
+            fill='none'
+            strokeWidth='6'
+            strokeLinecap='round'
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className='text-primary transition-[stroke-dashoffset] duration-700 ease-out'
+            stroke='currentColor'
+          />
+        </svg>
+        <span className='absolute inset-0 flex items-center justify-center text-[17px] font-semibold tracking-[-0.03em]'>
+          {percent} %
+        </span>
+      </div>
+      <span className='text-sm text-muted-foreground'>umíš</span>
+    </div>
   )
 }
