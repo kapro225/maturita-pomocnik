@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { blockColorFor } from './colors'
+import { blockColorFor, problemStatColor } from './colors'
 import { useCreateOkruh, useOkruhy } from './hooks'
 
 export function Dashboard() {
@@ -78,7 +78,14 @@ export function Dashboard() {
               <span className='text-sm text-muted-foreground'>umím</span>
             </div>
             <div className='flex items-baseline gap-2'>
-              <span className='text-2xl font-medium tracking-[-0.03em]'>{problem}</span>
+              <span
+                className={cn(
+                  'text-2xl font-medium tracking-[-0.03em]',
+                  problemStatColor(problem)
+                )}
+              >
+                {problem}
+              </span>
               <span className='text-sm text-muted-foreground'>problémových</span>
             </div>
           </div>
@@ -159,7 +166,12 @@ export function Dashboard() {
                         {okruh.pocet === 0 ? 'Přidej první otázku' : `Umím ${okruh.umim} z ${okruh.pocet}`}
                       </span>
                       {okruh.problem > 0 && (
-                        <span className='flex shrink-0 items-center gap-1 font-medium text-[#ff5577]'>
+                        <span
+                          className={cn(
+                            'flex shrink-0 items-center gap-1 font-medium',
+                            problemStatColor(okruh.problem)
+                          )}
+                        >
                           <AlertTriangle className='size-3.5' />
                           {okruh.problem}
                         </span>
