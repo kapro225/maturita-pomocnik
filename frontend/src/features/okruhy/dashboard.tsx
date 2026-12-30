@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { gradientFor } from './colors'
+import { blockColorFor } from './colors'
 import { useCreateOkruh, useOkruhy } from './hooks'
 
 export function Dashboard() {
@@ -82,7 +82,7 @@ export function Dashboard() {
         </div>
 
         {isLoading ? (
-          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className='aspect-[4/3] rounded-[20px]' />
             ))}
@@ -97,7 +97,7 @@ export function Dashboard() {
             </Button>
           </div>
         ) : (
-          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+          <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
             {data?.map((okruh) => {
               const procento = okruh.pocet ? Math.round((okruh.umim / okruh.pocet) * 100) : 0
               return (
@@ -109,15 +109,15 @@ export function Dashboard() {
                 >
                   <div
                     className={cn(
-                      'relative flex aspect-[16/10] w-full flex-col justify-between rounded-[15px] p-4 text-white sm:p-5',
-                      gradientFor(okruh.poradi)
+                      'relative flex aspect-[16/10] w-full flex-col justify-between rounded-[15px] p-4 text-black sm:p-5',
+                      blockColorFor(okruh.poradi)
                     )}
                   >
                     <div className='flex items-start justify-between'>
-                      <span className='text-[11px] font-medium tracking-[0.08em] text-white/80 uppercase'>
+                      <span className='text-[11px] font-medium tracking-[0.08em] text-black/60 uppercase'>
                         Okruh {String(okruh.poradi).padStart(2, '0')}
                       </span>
-                      <span className='flex size-8 items-center justify-center rounded-full bg-white/15 opacity-100 backdrop-blur-sm transition-transform group-hover:scale-110 sm:opacity-0 sm:group-hover:opacity-100'>
+                      <span className='flex size-8 items-center justify-center rounded-full bg-black/10 text-black opacity-100 backdrop-blur-sm transition-transform group-hover:scale-110 sm:opacity-0 sm:group-hover:opacity-100'>
                         <ArrowUpRight className='size-4' />
                       </span>
                     </div>
@@ -127,14 +127,14 @@ export function Dashboard() {
                           <p className='text-[44px] leading-[0.9] font-semibold tracking-[-0.05em] sm:text-[54px]'>
                             {procento} %
                           </p>
-                          <p className='mt-1 text-sm text-white/80'>
+                          <p className='mt-1 text-sm text-black/65'>
                             {okruh.pocet === 0 ? 'zatím bez otázek' : 'umím'}
                           </p>
                         </div>
                       </div>
-                      <div className='h-1.5 w-full overflow-hidden rounded-full bg-white/20'>
+                      <div className='h-1.5 w-full overflow-hidden rounded-full bg-black/15'>
                         <div
-                          className='h-full rounded-full bg-white'
+                          className='h-full rounded-full bg-black'
                           style={{ width: `${procento}%` }}
                         />
                       </div>

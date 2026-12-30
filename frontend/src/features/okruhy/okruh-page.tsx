@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { gradientFor } from './colors'
+import { blockColorFor } from './colors'
 import {
   useCreateOtazka,
   useDeleteOkruh,
@@ -87,18 +87,18 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
           {okruh && (
             <div
               className={cn(
-                'flex size-32 shrink-0 flex-col justify-between rounded-[20px] p-4 text-white sm:size-44 sm:rounded-[30px] sm:p-5',
-                gradientFor(okruh.poradi)
+                'flex size-32 shrink-0 flex-col justify-between rounded-[20px] p-4 text-black sm:size-44 sm:rounded-[30px] sm:p-5',
+                blockColorFor(okruh.poradi)
               )}
             >
-              <span className='text-[11px] font-medium tracking-[0.08em] text-white/80 uppercase'>
+              <span className='text-[11px] font-medium tracking-[0.08em] text-black/60 uppercase'>
                 Okruh {String(okruh.poradi).padStart(2, '0')}
               </span>
               <div>
                 <p className='text-[42px] leading-[0.9] font-semibold tracking-[-0.05em] sm:text-5xl'>
                   {procento} %
                 </p>
-                <p className='mt-1.5 text-sm text-white/80'>umím</p>
+                <p className='mt-1.5 text-sm text-black/65'>umím</p>
               </div>
             </div>
           )}

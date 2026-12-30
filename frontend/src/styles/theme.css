@@ -25,10 +25,14 @@
 
   --accent-blue: #0070d1;
   --success: #16a34a;
-  --grad-magenta: #d44df0;
-  --grad-violet: #6a4cf5;
-  --grad-orange: #ff7a3d;
-  --grad-coral: #ff5577;
+
+  /* Pastelové bloky pro karty a obaly okruhů */
+  --block-lime: #dceeb1;
+  --block-lilac: #c5b0f4;
+  --block-cream: #f4ecd6;
+  --block-pink: #efd4d4;
+  --block-mint: #c8e6cd;
+  --block-coral: #f3c9b6;
 
   --sidebar: #ffffff;
   --sidebar-foreground: #090909;
@@ -43,42 +47,47 @@
 }
 
 .dark {
-  --background: #090909;
+  /* Původní tmavá indigová paleta (jako před Framerem) */
+  --background: #0f0e20;
   --foreground: #ffffff;
-  --card: #141414;
+  --card: #18172e;
   --card-foreground: #ffffff;
-  --popover: #1c1c1c;
+  --popover: #211f3c;
   --popover-foreground: #ffffff;
-  --primary: #ffffff;
+  --primary: #dceeb1;
   --primary-foreground: #000000;
-  --secondary: #1c1c1c;
+  --secondary: #1f1d38;
   --secondary-foreground: #ffffff;
-  --muted: #1c1c1c;
-  --muted-foreground: #999999;
-  --accent: #1c1c1c;
+  --muted: #1f1d38;
+  --muted-foreground: #b3b0c8;
+  --accent: #262445;
   --accent-foreground: #ffffff;
-  --destructive: #d93a5a;
-  --border: #262626;
-  --input: #2a2a2a;
-  --ring: #0099ff;
+  --destructive: #ff5c8a;
+  --border: #2e2c4a;
+  --input: #2e2c4a;
+  --ring: #dceeb1;
 
   --accent-blue: #0099ff;
-  --success: #22c55e;
-  --grad-magenta: #d44df0;
-  --grad-violet: #6a4cf5;
-  --grad-orange: #ff7a3d;
-  --grad-coral: #ff5577;
+  --success: #5fd38a;
 
-  --sidebar: #090909;
+  /* Pastelové bloky zůstávají světlé (jeden jednotný barevný obal karty). */
+  --block-lime: #dceeb1;
+  --block-lilac: #c5b0f4;
+  --block-cream: #f4ecd6;
+  --block-pink: #efd4d4;
+  --block-mint: #c8e6cd;
+  --block-coral: #f3c9b6;
+
+  --sidebar: #0b0a18;
   --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ffffff;
+  --sidebar-primary: #dceeb1;
   --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #141414;
+  --sidebar-accent: #1f1d38;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1a1a1a;
-  --sidebar-ring: #0099ff;
+  --sidebar-border: #1f1d38;
+  --sidebar-ring: #dceeb1;
 
-  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
 }
 
 @theme inline {
@@ -112,10 +121,12 @@
   --color-ring: var(--ring);
   --color-accent-blue: var(--accent-blue);
   --color-success: var(--success);
-  --color-grad-magenta: var(--grad-magenta);
-  --color-grad-violet: var(--grad-violet);
-  --color-grad-orange: var(--grad-orange);
-  --color-grad-coral: var(--grad-coral);
+  --color-block-lime: var(--block-lime);
+  --color-block-lilac: var(--block-lilac);
+  --color-block-cream: var(--block-cream);
+  --color-block-pink: var(--block-pink);
+  --color-block-mint: var(--block-mint);
+  --color-block-coral: var(--block-coral);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

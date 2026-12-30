@@ -11,8 +11,9 @@ import { cn } from '@/lib/utils'
 import { useKviz, useOtazka, type KvizOtazka } from '@/features/okruhy/hooks'
 
 const LETTERS = ['A', 'B', 'C', 'D']
-const WHITE_PILL = 'bg-white text-black hover:bg-white/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-const GLASS_PILL = 'bg-white/15 text-white hover:bg-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25'
+const BLACK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
+const OUTLINE_ON_PASTEL =
+  'border border-black/20 bg-transparent text-black hover:bg-black/10 dark:border-black/20 dark:bg-transparent dark:text-black dark:hover:bg-black/10'
 const CORAL = '#ff5577'
 
 function KvizPlayer({
@@ -58,20 +59,20 @@ function KvizPlayer({
     const correct = results.filter(Boolean).length
     const percent = Math.round((correct / total) * 100)
     return (
-      <div className='mx-auto max-w-2xl rounded-[30px] bg-[linear-gradient(135deg,#6a4cf5_0%,#a44cf0_50%,#d44df0_100%)] p-8 text-white sm:p-10'>
-        <p className='text-[13px] font-medium text-white/75'>Výsledek</p>
+      <div className='mx-auto max-w-2xl rounded-[30px] bg-block-lime p-8 text-black sm:p-10'>
+        <p className='text-[13px] font-medium text-black/60'>Výsledek</p>
         <h2 className='mt-2 text-[32px] leading-none font-semibold tracking-[-0.04em]'>
           Hotovo!
         </h2>
         <p className='mt-8 text-7xl leading-[0.9] font-semibold tracking-[-0.055em] sm:text-8xl'>
           {correct} / {total}
         </p>
-        <p className='mt-5 text-base text-white/80'>Úspěšnost {percent} %</p>
+        <p className='mt-5 text-base text-black/70'>Úspěšnost {percent} %</p>
         <div className='mt-8 flex flex-wrap gap-2'>
-          <Button onClick={restart} className={WHITE_PILL}>
+          <Button onClick={restart} className={BLACK_PILL}>
             <RotateCcw /> Zkusit znovu
           </Button>
-          <Button asChild className={GLASS_PILL}>
+          <Button asChild className={OUTLINE_ON_PASTEL}>
             <Link to='/otazka/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
               Zpět na otázku
             </Link>

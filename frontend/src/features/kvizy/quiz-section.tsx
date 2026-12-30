@@ -39,7 +39,7 @@ export function QuizSection({
     <section className='rounded-[20px] bg-card p-5 sm:p-6'>
       <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
         <div className='flex gap-4'>
-          <span className='flex size-14 shrink-0 items-center justify-center rounded-[15px] bg-[linear-gradient(135deg,#6a4cf5_0%,#d44df0_100%)] text-white'>
+          <span className='flex size-14 shrink-0 items-center justify-center rounded-[15px] bg-block-lilac text-black'>
             <Sparkles className='size-6' />
           </span>
           <div className='space-y-1'>

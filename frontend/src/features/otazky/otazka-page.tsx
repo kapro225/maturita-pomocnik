@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { gradientFor } from '@/features/okruhy/colors'
+import { blockColorFor } from '@/features/okruhy/colors'
 import { useOkruhy, useOtazka, useUploadPdf } from '@/features/okruhy/hooks'
 import { PdfViewer } from './pdf-viewer'
 import { QuizSection } from '@/features/kvizy/quiz-section'
@@ -47,7 +47,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
   const pdfUrl = `/api/otazky/${otazkaId}/pdf`
   const pdfVersion = otazka ? `${pdfUrl}?v=${encodeURIComponent(otazka.upraveno)}` : pdfUrl
   const okruh = okruhy?.find((o) => o.id === otazka?.okruh_id)
-  const gradient = okruh ? gradientFor(okruh.poradi) : 'bg-[linear-gradient(135deg,#6a4cf5_0%,#d44df0_100%)]'
+  const coverColor = okruh ? blockColorFor(okruh.poradi) : 'bg-block-lilac'
 
   return (
     <>
@@ -74,11 +74,11 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
               <div className='flex items-end gap-4 sm:gap-5'>
                 <div
                   className={cn(
-                    'flex size-24 shrink-0 flex-col justify-between rounded-[20px] p-3.5 text-white sm:size-32 sm:p-4',
-                    gradient
+                    'flex size-24 shrink-0 flex-col justify-between rounded-[20px] p-3.5 text-black sm:size-32 sm:p-4',
+                    coverColor
                   )}
                 >
-                  <span className='text-[10px] font-medium tracking-[0.08em] text-white/80 uppercase'>
+                  <span className='text-[10px] font-medium tracking-[0.08em] text-black/60 uppercase'>
                     Otázka
                   </span>
                   <FileText className='size-8 sm:size-10' strokeWidth={1.6} />

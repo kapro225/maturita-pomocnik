@@ -10,20 +10,20 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className='min-h-svh bg-background lg:grid lg:grid-cols-[1.05fr_1fr]'>
       <aside className='relative hidden overflow-hidden p-3 lg:flex'>
-        <div className='flex w-full flex-col justify-between rounded-[30px] bg-[linear-gradient(135deg,#6a4cf5_0%,#a44cf0_45%,#d44df0_75%,#ff5577_100%)] p-10 text-white xl:p-12'>
+        <div className='flex w-full flex-col justify-between rounded-[30px] bg-block-lilac p-10 text-black xl:p-12'>
           <div className='flex items-center gap-2.5'>
-            <span className='flex size-9 items-center justify-center rounded-full bg-white text-black'>
+            <span className='flex size-9 items-center justify-center rounded-full bg-black text-white'>
               <GraduationCap className='size-4' />
             </span>
             <span className='text-[15px] font-semibold tracking-[-0.01em]'>Maturitní pomocník</span>
           </div>
 
           <div className='space-y-5'>
-            <p className='text-[13px] font-medium text-white/75'>Osobní studijní prostor</p>
+            <p className='text-[13px] font-medium text-black/60'>Osobní studijní prostor</p>
             <h1 className='max-w-xl text-5xl leading-[0.98] font-semibold tracking-[-0.05em] xl:text-6xl'>
               Všechny otázky k maturitě na jednom místě.
             </h1>
-            <p className='max-w-md text-lg leading-snug tracking-[-0.01em] text-white/80'>
+            <p className='max-w-md text-lg leading-snug tracking-[-0.01em] text-black/70'>
               Okruhy, vlastní vypracování v PDF a kvízy na opakování. Uč se klidně z počítače i z telefonu.
             </p>
           </div>
@@ -32,7 +32,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             {HIGHLIGHTS.map((item) => (
               <span
                 key={item}
-                className='rounded-full bg-white/15 px-4 py-2 text-[13px] font-medium text-white backdrop-blur-sm'
+                className='rounded-full bg-black px-4 py-2 text-[13px] font-medium text-white'
               >
                 {item}
               </span>
