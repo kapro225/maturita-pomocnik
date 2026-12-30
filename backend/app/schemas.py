@@ -52,3 +52,25 @@ class OtazkaOut(BaseModel):
     ma_pdf: bool
     pdf_nazev: str | None
     upraveno: datetime
+
+
+class KvizOtazkaOut(BaseModel):
+    id: int
+    poradi: int
+    typ: str
+    text: str
+    moznosti: list[str] | None = None
+    spravna: int | None = None
+    vzorova_odpoved: str | None = None
+    vysvetleni: str
+
+
+class KvizOut(BaseModel):
+    id: int
+    otazka_id: int
+    stav: str
+    chyba: str | None
+    model: str | None
+    vytvoreno: datetime
+    upraveno: datetime
+    otazky: list[KvizOtazkaOut]

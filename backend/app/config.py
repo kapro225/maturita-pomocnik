@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -13,6 +13,17 @@ class Settings:
     local_pdf_dir: str
     frontend_dir: str | None
     max_pdf_bytes: int = 50 * 1024 * 1024
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "openrouter/free"
+    ai_users: frozenset[str] = field(default_factory=lambda: frozenset({"karel"}))
+    ai_daily_limit: int = 20
+
+
+def _ai_users() -> frozenset[str]:
+    raw = os.environ.get("AI_USERS", "karel")
+    return frozenset(name.strip().lower() for name in raw.split(",") if name.strip())
 
 
 def load_settings() -> Settings:
@@ -30,4 +41,10 @@ def load_settings() -> Settings:
         r2_secret_access_key=os.environ.get("R2_SECRET_ACCESS_KEY"),
         local_pdf_dir=os.environ.get("LOCAL_PDF_DIR", "./data/pdf"),
         frontend_dir=os.environ.get("FRONTEND_DIR"),
+        groq_api_key=os.environ.get("GROQ_API_KEY"),
+        groq_model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
+        openrouter_api_key=os.environ.get("OPENROUTER_API_KEY"),
+        openrouter_model=os.environ.get("OPENROUTER_MODEL", "openrouter/free"),
+        ai_users=_ai_users(),
+        ai_daily_limit=int(os.environ.get("AI_DAILY_LIMIT", "20")),
     )
