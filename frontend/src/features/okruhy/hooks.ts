@@ -163,6 +163,7 @@ export type KvizOtazka = {
   spravna: number | null
   vzorova_odpoved: string | null
   vysvetleni: string
+  zdroj: string | null
 }
 
 export type KvizPrubeh = {

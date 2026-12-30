@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import re
 import time
 from io import BytesIO
@@ -33,8 +34,8 @@ KVIZ_SCHEMA = {
         "properties": {
             "klikaci": {
                 "type": "array",
-                "minItems": POCET_KLIKACICH,
-                "maxItems": POCET_KLIKACICH,
+                # Počty hlídá až normalize_questions (přebytek uřízne, málo pošle na retry).
+                # S minItems/maxItems tady Groq občas vracel 400 místo výstupu.
                 "items": {
                     "type": "object",
                     "properties": {
@@ -47,23 +48,23 @@ KVIZ_SCHEMA = {
                         },
                         "spravna": {"type": "integer", "enum": [0, 1, 2, 3]},
                         "vysvetleni": {"type": "string"},
+                        "zdroj": {"type": "string"},
                     },
-                    "required": ["text", "moznosti", "spravna", "vysvetleni"],
+                    "required": ["text", "moznosti", "spravna", "vysvetleni", "zdroj"],
                     "additionalProperties": False,
                 },
             },
             "otevrene": {
                 "type": "array",
-                "minItems": POCET_OTEVRENYCH,
-                "maxItems": POCET_OTEVRENYCH,
                 "items": {
                     "type": "object",
                     "properties": {
                         "text": {"type": "string"},
                         "vzorova_odpoved": {"type": "string"},
                         "vysvetleni": {"type": "string"},
+                        "zdroj": {"type": "string"},
                     },
-                    "required": ["text", "vzorova_odpoved", "vysvetleni"],
+                    "required": ["text", "vzorova_odpoved", "vysvetleni", "zdroj"],
                     "additionalProperties": False,
                 },
             },
@@ -80,19 +81,20 @@ def create_prompt(text: str) -> str:
 Vrať POUZE JSON objekt v tomto tvaru (bez komentářů a bez markdownu):
 {{
   "klikaci": [
-    {{"text": "otázka", "moznosti": ["A", "B", "C", "D"], "spravna": 0, "vysvetleni": "krátké vysvětlení"}}
+    {{"text": "otázka", "moznosti": ["A", "B", "C", "D"], "spravna": 0, "vysvetleni": "krátké vysvětlení", "zdroj": "přesná citace z textu"}}
   ],
   "otevrene": [
-    {{"text": "otázka", "vzorova_odpoved": "vzorová odpověď", "vysvetleni": "krátké vysvětlení"}}
+    {{"text": "otázka", "vzorova_odpoved": "vzorová odpověď", "vysvetleni": "krátké vysvětlení", "zdroj": "přesná citace z textu"}}
   ]
 }}
 
 Požadavky:
-- "klikaci" obsahuje přesně {POCET_KLIKACICH} otázek, každá má 4 možnosti a "spravna" je index správné možnosti 0-3.
-- "otevrene" obsahuje přesně {POCET_OTEVRENYCH} otevřených otázek.
+- "klikaci" obsahuje PŘESNĚ {POCET_KLIKACICH} otázek (ne 13, ne 15), každá má 4 možnosti a "spravna" je index správné možnosti 0-3.
+- "otevrene" obsahuje PŘESNĚ {POCET_OTEVRENYCH} otevřených otázek (ne 5, ne 7). Před vrácením si počet položek v obou polích zkontroluj.
 - Otázky pokrývají hlavní myšlenky textu a jsou v češtině.
 - "vysvetleni" je stručné, maximálně 2 věty.
-- Nic nevymýšlej mimo text.
+- "zdroj" je PŘESNÁ DOSLOVNÁ citace souvislého úryvku z TEXTU (2–15 slov), která podporuje správnou odpověď (u otevřené otázky vzorovou odpověď). Zkopíruj ji znak po znaku, bez uvozovek, bez parafrází a bez „…“. Musí se v TEXTU skutečně vyskytovat.
+- Nic nevymýšlej mimo text a nepoužívej obecné znalosti mimo TEXT. Když v TEXTU informace chybí, otázku o ní nevytvářej a vyber si jinou část textu.
 - Každá otázka se musí ptát na učivo (pojmy, definice, principy, příklady), ne na samotný text.
   Nikdy se neptej na to, co v textu chybí nebo není zmíněno (např. „Která struktura není v textu zmíněna?“).
   Nepoužívej formulace „v textu“, „podle textu“, „v ukázce“, „uvedený v textu“.
@@ -108,9 +110,11 @@ TEXT:
 STRICT_SUFFIX = """
 
 DŮLEŽITÉ: Předchozí pokus nevyhověl. Vytvoř znovu všech 20 otázek, ale:
+- každá otázka musí mít "zdroj" = přesnou doslovnou citaci z TEXTU (2–15 slov), která podporuje správnou odpověď; citace musí být v TEXTU opravdu obsažená, bez uvozovek a bez parafrází,
 - žádná otázka se nesmí ptát na samotný text ani na to, co v textu není nebo není zmíněno,
 - nepoužívej formulace „v textu“, „podle textu“, „uvedený v textu“,
-- nepoužívej možnosti „všechny uvedené“ / „žádná z možností“.
+- nepoužívej možnosti „všechny uvedené“ / „žádná z možností“,
+- nic nedoplňuj z obecných znalostí; když informace v TEXTU není, otázku o ní nevytvářej.
 Otázky musí být použitelné i bez přiloženého textu.
 """
 
@@ -202,9 +206,44 @@ def _check_content(text: str, options: list[str] | None) -> None:
             )
 
 
-def normalize_questions(data: dict) -> list[dict]:
+WORD_RE = re.compile(r"[0-9a-zá-ž]+")
+
+
+def _words(text: str) -> list[str]:
+    text = text.replace("\u00ad", "").replace("\u00a0", " ").lower()
+    return WORD_RE.findall(text)
+
+
+def _validate_zdroj(value: object, source_words: list[str]) -> str:
+    if not isinstance(value, str):
+        raise AiFormatError("AI neuvedla zdrojovou citaci z PDF. Zkus to prosím znovu.")
+    quote = value.strip().strip('„“”"\'«»').strip().strip(" .…")
+    quote_words = _words(quote)
+    if len(quote_words) < 2 or max(len(w) for w in quote_words) < 4:
+        raise AiFormatError("AI uvedla příliš krátkou zdrojovou citaci. Zkus to prosím znovu.")
+
+    source_set = set(source_words)
+    coverage = sum(1 for w in quote_words if w in source_set) / len(quote_words)
+    if coverage < 0.9:
+        raise AiFormatError("AI uvedla citaci, která v PDF není. Zkus to prosím znovu.")
+
+    # Tabulky se při přepisu mohou míchat (pořadí buněk), proto kontrolujeme
+    # slovní pokrytí a aspoň dostatečně dlouhou souvislou frázi z citace.
+    source_joined = " " + " ".join(source_words) + " "
+    needed = min(len(quote_words), max(2, math.ceil(len(quote_words) * 0.4)))
+    found = any(
+        " " + " ".join(quote_words[i : i + needed]) + " " in source_joined
+        for i in range(len(quote_words) - needed + 1)
+    )
+    if not found:
+        raise AiFormatError("AI uvedla citaci, která v PDF není. Zkus to prosím znovu.")
+    return quote[:1000]
+
+
+def normalize_questions(data: dict, source_text: str) -> list[dict]:
     if not isinstance(data, dict):
         raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+    source_words = _words(source_text)
 
     questions: list[dict] = []
 
@@ -231,6 +270,7 @@ def normalize_questions(data: dict) -> list[dict]:
                 raise AiFormatError("AI vygenerovala neplatnou otázku. Zkus to prosím znovu.")
             options_clean = [_short(o, 500) for o in options]
             _check_content(text, options_clean)
+            zdroj = _validate_zdroj(item.get("zdroj"), source_words)
             questions.append(
                 {
                     "typ": "choice",
@@ -239,6 +279,7 @@ def normalize_questions(data: dict) -> list[dict]:
                     "spravna": correct,
                     "vzorova_odpoved": None,
                     "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                    "zdroj": zdroj,
                 }
             )
         for item in otevrene:
@@ -249,6 +290,7 @@ def normalize_questions(data: dict) -> list[dict]:
             if not text or not answer:
                 raise AiFormatError("AI vygenerovala neplatnou otevřenou otázku. Zkus to prosím znovu.")
             _check_content(text, None)
+            zdroj = _validate_zdroj(item.get("zdroj"), source_words)
             questions.append(
                 {
                     "typ": "open",
@@ -257,6 +299,7 @@ def normalize_questions(data: dict) -> list[dict]:
                     "spravna": None,
                     "vzorova_odpoved": answer,
                     "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                    "zdroj": zdroj,
                 }
             )
     else:
@@ -283,6 +326,7 @@ def normalize_questions(data: dict) -> list[dict]:
                     raise AiFormatError("AI vygenerovala neplatnou otázku. Zkus to prosím znovu.")
                 options_clean = [_short(o, 500) for o in options]
                 _check_content(text, options_clean)
+                zdroj = _validate_zdroj(item.get("zdroj"), source_words)
                 questions.append(
                     {
                         "typ": "choice",
@@ -291,6 +335,7 @@ def normalize_questions(data: dict) -> list[dict]:
                         "spravna": correct,
                         "vzorova_odpoved": None,
                         "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                        "zdroj": zdroj,
                     }
                 )
             elif typ == "open":
@@ -300,6 +345,7 @@ def normalize_questions(data: dict) -> list[dict]:
                         "AI vygenerovala neplatnou otevřenou otázku. Zkus to prosím znovu."
                     )
                 _check_content(text, None)
+                zdroj = _validate_zdroj(item.get("zdroj"), source_words)
                 questions.append(
                     {
                         "typ": "open",
@@ -308,18 +354,20 @@ def normalize_questions(data: dict) -> list[dict]:
                         "spravna": None,
                         "vzorova_odpoved": answer,
                         "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                        "zdroj": zdroj,
                     }
                 )
             else:
                 raise AiFormatError("AI vygenerovala neznámý typ otázky. Zkus to prosím znovu.")
 
-    choice = sum(1 for q in questions if q["typ"] == "choice")
-    opened = sum(1 for q in questions if q["typ"] == "open")
-    if (choice, opened) != (POCET_KLIKACICH, POCET_OTEVRENYCH):
+    choice_qs = [q for q in questions if q["typ"] == "choice"]
+    open_qs = [q for q in questions if q["typ"] == "open"]
+    if len(choice_qs) < POCET_KLIKACICH or len(open_qs) < POCET_OTEVRENYCH:
         raise AiFormatError(
             f"AI nevrátila požadovaný počet otázek ({POCET_KLIKACICH} klikacích a {POCET_OTEVRENYCH} otevřených). Zkus to prosím znovu."
         )
-    return questions
+    # Přebytek (model občas dá 15 místo 14) tiše uřízneme, ať kvíz nemusíme generovat znovu.
+    return choice_qs[:POCET_KLIKACICH] + open_qs[:POCET_OTEVRENYCH]
 
 
 def _parse_duration(value: str | None) -> float:
@@ -340,6 +388,7 @@ def _call_openai_compatible(
     prompt: str,
     *,
     json_mode: bool,
+    source_text: str,
     timeout: float = 90.0,
     reasoning_effort: str | None = None,
 ) -> list[dict]:
@@ -349,7 +398,7 @@ def _call_openai_compatible(
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": prompt},
         ],
-        "temperature": 0.4,
+        "temperature": 0.15,
         "max_tokens": MAX_TOKENU,
     }
     if json_mode:
@@ -368,6 +417,19 @@ def _call_openai_compatible(
         timeout=timeout,
     )
     if response.status_code != 200:
+        if response.status_code == 400:
+            try:
+                error = response.json().get("error", {})
+            except Exception:
+                error = {}
+            if error.get("code") == "json_validate_failed":
+                exc = AiFormatError(
+                    "AI vygenerovala neplatný počet nebo tvar otázek. Zkus to prosím znovu."
+                )
+                exc.retry_after = _parse_duration(
+                    response.headers.get("x-ratelimit-reset-tokens")
+                )
+                raise exc
         raise AiError(f"AI služba vrátila chybu (HTTP {response.status_code}).")
     body = response.json()
     try:
@@ -375,7 +437,7 @@ def _call_openai_compatible(
     except (KeyError, IndexError, TypeError) as exc:
         raise AiError("AI služba vrátila neočekávanou odpověď.") from exc
     try:
-        return normalize_questions(_parse_json(content))
+        return normalize_questions(_parse_json(content), source_text)
     except AiFormatError as exc:
         # Po minutovém limitu tokenů (TPM) se musí chvíli počkat, než jde poslat další požadavek.
         exc.retry_after = _parse_duration(response.headers.get("x-ratelimit-reset-tokens"))
@@ -389,11 +451,18 @@ def _attempt(
     prompt: str,
     *,
     json_mode: bool,
+    source_text: str,
     reasoning_effort: str | None = None,
 ) -> list[dict]:
     try:
         return _call_openai_compatible(
-            url, api_key, model, prompt, json_mode=json_mode, reasoning_effort=reasoning_effort
+            url,
+            api_key,
+            model,
+            prompt,
+            json_mode=json_mode,
+            source_text=source_text,
+            reasoning_effort=reasoning_effort,
         )
     except AiFormatError as exc:
         # Krátce počkej, pokud by další volání narazilo na minutový limit tokenů.
@@ -407,6 +476,7 @@ def _attempt(
             model,
             prompt + STRICT_SUFFIX,
             json_mode=json_mode,
+            source_text=source_text,
             reasoning_effort=reasoning_effort,
         )
 
@@ -425,6 +495,7 @@ def generate_questions(text: str, settings: Settings) -> tuple[list[dict], str]:
                     settings.groq_model,
                     prompt,
                     json_mode=True,
+                    source_text=text,
                     reasoning_effort="low",
                 ),
                 settings.groq_model,
@@ -442,6 +513,7 @@ def generate_questions(text: str, settings: Settings) -> tuple[list[dict], str]:
                     settings.openrouter_model,
                     prompt,
                     json_mode=False,
+                    source_text=text,
                 ),
                 settings.openrouter_model,
             )
@@ -451,6 +523,4 @@ def generate_questions(text: str, settings: Settings) -> tuple[list[dict], str]:
 
     if not errors:
         raise AiError("AI není nastavená. Chybí klíč pro Groq i OpenRouter.")
-    raise AiError(
-        "Generování kvízu se nepodařilo (AI je zřejmě na dnešním limitu). Zkus to prosím později."
-    )
+    raise AiError("Generování kvízu se nepodařilo. Zkus to prosím znovu.")

@@ -63,6 +63,7 @@ class KvizOtazkaOut(BaseModel):
     spravna: int | None = None
     vzorova_odpoved: str | None = None
     vysvetleni: str
+    zdroj: str | None = None
 
 
 class KvizOut(BaseModel):

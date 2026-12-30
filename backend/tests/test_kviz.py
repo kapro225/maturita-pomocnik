@@ -21,6 +21,7 @@ def fake_questions(seed: str = ""):
                 "spravna": 0,
                 "vzorova_odpoved": None,
                 "vysvetleni": "Vysvětlení",
+                "zdroj": "Vzorová citace z textu",
             }
         )
     for i in range(6):
@@ -32,6 +33,7 @@ def fake_questions(seed: str = ""):
                 "spravna": None,
                 "vzorova_odpoved": "Vzor",
                 "vysvetleni": "Vysvětlení",
+                "zdroj": "Vzorová citace z textu",
             }
         )
     return questions, "openai/gpt-oss-120b"
@@ -80,6 +82,7 @@ def test_kviz_generate_regenerate_delete(prepared, monkeypatch):
     assert sum(1 for q in quiz["otazky"] if q["typ"] == "choice") == 14
     assert sum(1 for q in quiz["otazky"] if q["typ"] == "open") == 6
     assert quiz["otazky"][0]["moznosti"] == ["A", "B", "C", "D"]
+    assert quiz["otazky"][0]["zdroj"] == "Vzorová citace z textu"
 
     monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions("Nová "))
     assert c.post(f"/api/otazky/{oid}/kviz").status_code == 202

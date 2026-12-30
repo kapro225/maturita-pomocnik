@@ -411,6 +411,7 @@ def kviz_out(kviz: Kviz) -> KvizOut:
                 spravna=o.spravna,
                 vzorova_odpoved=o.vzorova_odpoved,
                 vysvetleni=o.vysvetleni,
+                zdroj=o.zdroj,
             )
             for o in kviz.otazky
         ],
@@ -464,6 +465,7 @@ def run_generation(session_factory, storage, settings, otazka_id: int, kviz_id: 
                         spravna=q["spravna"],
                         vzorova_odpoved=q["vzorova_odpoved"],
                         vysvetleni=q["vysvetleni"],
+                        zdroj=q.get("zdroj"),
                     )
                 )
             kviz.stav = "ready"

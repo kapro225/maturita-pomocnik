@@ -99,6 +99,7 @@ class KvizOtazka(Base):
     spravna: Mapped[int | None] = mapped_column(Integer, default=None)
     vzorova_odpoved: Mapped[str | None] = mapped_column(String(2000), default=None)
     vysvetleni: Mapped[str] = mapped_column(String(2000), default="")
+    zdroj: Mapped[str | None] = mapped_column(String(1000), default=None)
 
     kviz: Mapped[Kviz] = relationship(back_populates="otazky")
 

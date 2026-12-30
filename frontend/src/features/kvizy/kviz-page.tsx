@@ -274,6 +274,12 @@ function KvizPlayer({
               <p className='text-[15px] leading-relaxed'>{question.vysvetleni}</p>
             </div>
           )}
+          {question.zdroj && (
+            <div className='space-y-1.5 border-t border-border pt-4'>
+              <p className='text-[12px] font-medium text-muted-foreground'>Zdroj v PDF</p>
+              <p className='text-[15px] leading-relaxed italic'>„{question.zdroj}“</p>
+            </div>
+          )}
 
           {isChoice ? (
             <Button onClick={() => next(selected === question.spravna)}>
