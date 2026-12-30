@@ -4,7 +4,6 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { Toaster } from '@/components/ui/sonner'
 import { NavigationProgress } from '@/components/navigation-progress'
-import { HexBackground } from '@/components/hex-background'
 import { GeneralError } from '@/features/errors/general-error'
 import { NotFoundError } from '@/features/errors/not-found-error'
 
@@ -15,7 +14,6 @@ export const Route = createRootRouteWithContext<{
     return (
       <>
         <NavigationProgress />
-        <HexBackground />
         <div className='relative z-10'>
           <Outlet />
         </div>
