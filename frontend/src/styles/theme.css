@@ -4,24 +4,24 @@
 :root {
   --radius: 0.625rem;
 
-  /* Světlý režim: béžové pozadí, béžovohnědé rámečky karet, teplý nádech */
-  --background: #f6f0e6;
+  /* Světlý režim: výraznější béžové pozadí, béžovohnědé rámečky karet, teplý nádech */
+  --background: #efe2cc;
   --foreground: #1f1813;
-  --card: #e9dfcf;
+  --card: #e3d2b8;
   --card-foreground: #1f1813;
-  --popover: #fbf6ee;
+  --popover: #f8f0e1;
   --popover-foreground: #1f1813;
   --primary: #1f1813;
   --primary-foreground: #fdf8f0;
-  --secondary: #e3d7c5;
+  --secondary: #e7d8c0;
   --secondary-foreground: #1f1813;
-  --muted: #ebe2d4;
-  --muted-foreground: #6e6153;
-  --accent: #e0d2bf;
+  --muted: #e9dbc4;
+  --muted-foreground: #6b5946;
+  --accent: #d8c4a7;
   --accent-foreground: #1f1813;
   --destructive: #c2185b;
-  --border: #d8cab6;
-  --input: #cbbba4;
+  --border: #cfbb9f;
+  --input: #bfa98d;
   --ring: #0070d1;
 
   --accent-blue: #0070d1;
@@ -35,13 +35,13 @@
   --block-mint: #c8e6cd;
   --block-coral: #f3c9b6;
 
-  --sidebar: #f6f0e6;
+  --sidebar: #efe2cc;
   --sidebar-foreground: #1f1813;
   --sidebar-primary: #1f1813;
   --sidebar-primary-foreground: #fdf8f0;
-  --sidebar-accent: #e9dfcf;
+  --sidebar-accent: #e3d2b8;
   --sidebar-accent-foreground: #1f1813;
-  --sidebar-border: #e0d3c0;
+  --sidebar-border: #dcc9ad;
   --sidebar-ring: #0070d1;
 
   --shadow-float: 0 10px 30px rgba(70, 48, 24, 0.16), inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
