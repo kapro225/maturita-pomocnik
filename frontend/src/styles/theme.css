@@ -47,8 +47,8 @@
 }
 
 .dark {
-  /* Původní tmavá indigová paleta (jako před Framerem) */
-  --background: #0f0e20;
+  /* Původní tmavá indigová paleta karet, plocha je černá */
+  --background: #090909;
   --foreground: #ffffff;
   --card: #18172e;
   --card-foreground: #ffffff;
@@ -78,7 +78,7 @@
   --block-mint: #c8e6cd;
   --block-coral: #f3c9b6;
 
-  --sidebar: #0b0a18;
+  --sidebar: #090909;
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #dceeb1;
   --sidebar-primary-foreground: #000000;
