@@ -74,6 +74,15 @@ class KvizOut(BaseModel):
     vytvoreno: datetime
     upraveno: datetime
     otazky: list[KvizOtazkaOut]
+    prubeh: dict | None = None
+
+
+class KvizPrubehIn(BaseModel):
+    index: int = Field(ge=0, le=100)
+    selected: int | None = Field(default=None, ge=0, le=3)
+    revealed: bool = False
+    open_text: str = Field(default="", max_length=5000)
+    results: list[bool] = Field(default_factory=list, max_length=100)
 
 
 class OtazkaPrehledOut(OtazkaOut):

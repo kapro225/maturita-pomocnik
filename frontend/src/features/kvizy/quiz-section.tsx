@@ -1,11 +1,17 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { CheckCircle2, Loader2, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { CheckCircle2, Loader2, RefreshCw, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ApiError } from '@/lib/api'
-import { useKviz, useMe, useGenerateKviz, useDeleteKviz } from '@/features/okruhy/hooks'
+import {
+  useKviz,
+  useMe,
+  useGenerateKviz,
+  useDeleteKviz,
+  useSmazatPrubehKvizu,
+} from '@/features/okruhy/hooks'
 
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Něco se nepovedlo'
@@ -22,8 +28,11 @@ export function QuizSection({
   const { data: kviz, isLoading } = useKviz(otazkaId)
   const generate = useGenerateKviz(otazkaId)
   const remove = useDeleteKviz(otazkaId)
+  const resetProgress = useSmazatPrubehKvizu(otazkaId)
+  const navigate = useNavigate()
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmRestart, setConfirmRestart] = useState(false)
 
   if (!me?.ai) return null
 
@@ -34,6 +43,7 @@ export function QuizSection({
   }
 
   const generating = kviz?.stav === 'generating' || generate.isPending
+  const pokracuje = kviz?.stav === 'ready' && kviz.prubeh != null
 
   return (
     <section className='rounded-[20px] bg-card p-5 sm:p-6'>
@@ -79,26 +89,43 @@ export function QuizSection({
       )}
 
       {maPdf && kviz?.stav === 'ready' && (
-        <div className='mt-5 flex flex-wrap items-center gap-2'>
-          <Button asChild>
-            <Link to='/kviz/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
-              <CheckCircle2 /> Spustit kvíz
-            </Link>
-          </Button>
-          <Button
-            variant='secondary'
-            onClick={() => setConfirmRegenerate(true)}
-            disabled={generating}
-          >
-            <RefreshCw /> Vygenerovat nový
-          </Button>
-          <Button
-            variant='ghost'
-            onClick={() => setConfirmDelete(true)}
-            disabled={generating}
-          >
-            <Trash2 /> Smazat kvíz
-          </Button>
+        <div className='mt-5 space-y-3'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button asChild>
+              <Link to='/kviz/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
+                <CheckCircle2 /> {pokracuje ? 'Pokračovat v kvízu' : 'Spustit kvíz'}
+              </Link>
+            </Button>
+            {pokracuje && (
+              <Button
+                variant='ghost'
+                onClick={() => setConfirmRestart(true)}
+                disabled={resetProgress.isPending}
+              >
+                <RotateCcw /> Začít od začátku
+              </Button>
+            )}
+            <Button
+              variant='secondary'
+              onClick={() => setConfirmRegenerate(true)}
+              disabled={generating}
+            >
+              <RefreshCw /> Vygenerovat nový
+            </Button>
+            <Button
+              variant='ghost'
+              onClick={() => setConfirmDelete(true)}
+              disabled={generating}
+            >
+              <Trash2 /> Smazat kvíz
+            </Button>
+          </div>
+          {pokracuje && kviz.prubeh && (
+            <p className='text-xs text-muted-foreground'>
+              Rozdělaný kvíz: otázka {Math.min(kviz.prubeh.index + 1, kviz.otazky.length)} z{' '}
+              {kviz.otazky.length}
+            </p>
+          )}
         </div>
       )}
 
@@ -112,6 +139,23 @@ export function QuizSection({
         handleConfirm={() => {
           setConfirmRegenerate(false)
           start()
+        }}
+      />
+      <ConfirmDialog
+        open={confirmRestart}
+        onOpenChange={setConfirmRestart}
+        title='Začít kvíz od začátku?'
+        desc='Rozdělaný postup se smaže a kvíz začne znovu od první otázky.'
+        confirmText='Začít od začátku'
+        destructive
+        handleConfirm={() => {
+          resetProgress.mutate(undefined, {
+            onSuccess: () => {
+              setConfirmRestart(false)
+              navigate({ to: '/kviz/$otazkaId', params: { otazkaId: String(otazkaId) } })
+            },
+            onError: (err) => toast.error(errorMessage(err)),
+          })
         }}
       />
       <ConfirmDialog

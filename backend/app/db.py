@@ -17,22 +17,27 @@ def make_session_factory(database_url: str):
             Path(path).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(database_url, connect_args=connect_args)
     Base.metadata.create_all(engine)
-    _ensure_trash_columns(engine)
+    _ensure_columns(engine)
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
-def _ensure_trash_columns(engine) -> None:
-    """Doplní sloupec smazano do existujících tabulek (lehká migrace bez Alembicu)."""
+def _ensure_columns(engine) -> None:
+    """Lehká migrace bez Alembicu: doplní chybějící sloupce do existujících tabulek."""
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    for table in ("okruh", "otazka"):
+
+    def has_column(table: str, column: str) -> bool:
         if table not in tables:
+            return True
+        return column in {c["name"] for c in inspector.get_columns(table)}
+
+    additions = [
+        ("okruh", "smazano", "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"),
+        ("otazka", "smazano", "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"),
+        ("kviz", "prubeh", "JSON"),
+    ]
+    for table, column, column_type in additions:
+        if has_column(table, column):
             continue
-        columns = {c["name"] for c in inspector.get_columns(table)}
-        if "smazano" in columns:
-            continue
-        column_type = (
-            "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"
-        )
         with engine.begin() as conn:
-            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN smazano {column_type} NULL"))
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {column_type} NULL"))

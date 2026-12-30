@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Check, RotateCcw, X } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeft, Check, LogOut, RotateCcw, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Header } from '@/components/layout/header'
@@ -8,7 +8,15 @@ import { Main } from '@/components/layout/main'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { cn } from '@/lib/utils'
-import { useKviz, useOtazka, useZaznamAktivity, type KvizOtazka } from '@/features/okruhy/hooks'
+import {
+  useKviz,
+  useOtazka,
+  useSmazatPrubehKvizu,
+  useUlozitPrubehKvizu,
+  useZaznamAktivity,
+  type KvizOtazka,
+  type KvizPrubeh,
+} from '@/features/okruhy/hooks'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 const BLACK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
@@ -19,30 +27,84 @@ const CORAL = '#ff5577'
 function KvizPlayer({
   otazky,
   otazkaId,
+  progress,
 }: {
   otazky: KvizOtazka[]
   otazkaId: number
+  progress?: KvizPrubeh | null
 }) {
-  const [index, setIndex] = useState(0)
-  const [selected, setSelected] = useState<number | null>(null)
-  const [revealed, setRevealed] = useState(false)
-  const [openText, setOpenText] = useState('')
-  const [results, setResults] = useState<boolean[]>([])
+  const total = otazky.length
+  const p = progress
+  const startIndex = p && p.index >= 0 && p.index < total ? p.index : 0
+
+  const [index, setIndex] = useState(startIndex)
+  const [selected, setSelected] = useState<number | null>(p?.selected ?? null)
+  const [revealed, setRevealed] = useState(p?.revealed ?? false)
+  const [openText, setOpenText] = useState(p?.open_text ?? '')
+  const [results, setResults] = useState<boolean[]>(p?.results ?? [])
   const [finished, setFinished] = useState(false)
+
+  const navigate = useNavigate()
+  const save = useUlozitPrubehKvizu(otazkaId)
+  const clear = useSmazatPrubehKvizu(otazkaId)
   const zaznam = useZaznamAktivity()
   const recordedRef = useRef(false)
 
+  const started =
+    index > 0 || selected !== null || revealed || results.length > 0 || openText.trim().length > 0
+  const stateRef = useRef<KvizPrubeh>({
+    index,
+    selected,
+    revealed,
+    open_text: openText,
+    results,
+  })
+  stateRef.current = { index, selected, revealed, open_text: openText, results }
+  const startedRef = useRef(started)
+  startedRef.current = started
+  const finishedRef = useRef(finished)
+  finishedRef.current = finished
+
+  // Automatické ukládání rozdělaného kvízu (s krátkým zpožděním)
   useEffect(() => {
-    if (finished && !recordedRef.current) {
-      recordedRef.current = true
-      zaznam.mutate()
+    if (finished || !started) return
+    const timer = setTimeout(() => {
+      save.mutate(stateRef.current)
+    }, 400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, selected, revealed, openText, results, finished, started])
+
+  // Při odchodu ze stránky (třeba tlačítkem zpět) ještě jednou ulož postup
+  useEffect(() => {
+    return () => {
+      if (startedRef.current && !finishedRef.current) {
+        fetch(`/api/otazky/${otazkaId}/kviz/prubeh`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(stateRef.current),
+          keepalive: true,
+        }).catch(() => {})
+      }
     }
-    if (!finished) recordedRef.current = false
+  }, [otazkaId])
+
+  // Po dokončení kvízu zaznamenat aktivitu a smazat rozdělaný postup
+  useEffect(() => {
+    if (finished) {
+      if (!recordedRef.current) {
+        recordedRef.current = true
+        zaznam.mutate()
+        clear.mutate()
+      }
+    } else {
+      recordedRef.current = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished])
 
   const question = otazky[index]
-  const total = otazky.length
 
   function next(correct: boolean) {
     const newResults = [...results, correct]
@@ -64,6 +126,17 @@ function KvizPlayer({
     setOpenText('')
     setResults([])
     setFinished(false)
+  }
+
+  async function handleExit() {
+    if (started && !finished) {
+      try {
+        await save.mutateAsync(stateRef.current)
+      } catch {
+        // i když se uložení nepovede, kvíz lze opustit
+      }
+    }
+    navigate({ to: '/otazka/$otazkaId', params: { otazkaId: String(otazkaId) } })
   }
 
   if (finished) {
@@ -99,11 +172,16 @@ function KvizPlayer({
   return (
     <div className='mx-auto max-w-2xl space-y-6'>
       <div className='space-y-3'>
-        <div className='flex items-center justify-between gap-4'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
           <span className='text-[13px] font-medium text-muted-foreground'>
             Otázka {index + 1} z {total}
           </span>
-          <Badge>{isChoice ? 'Výběr z možností' : 'Otevřená otázka'}</Badge>
+          <div className='flex items-center gap-2'>
+            <Badge>{isChoice ? 'Výběr z možností' : 'Otevřená otázka'}</Badge>
+            <Button variant='secondary' size='sm' onClick={handleExit}>
+              <LogOut className='size-3.5' /> Opustit kvíz
+            </Button>
+          </div>
         </div>
         <div className='h-1.5 w-full overflow-hidden rounded-full bg-secondary'>
           <div
@@ -262,7 +340,12 @@ export function KvizPage({ otazkaId }: { otazkaId: number }) {
             </p>
           </div>
         ) : (
-          <KvizPlayer key={kviz.upraveno} otazky={kviz.otazky} otazkaId={otazkaId} />
+          <KvizPlayer
+            key={kviz.upraveno}
+            otazky={kviz.otazky}
+            otazkaId={otazkaId}
+            progress={kviz.prubeh}
+          />
         )}
       </Main>
     </>

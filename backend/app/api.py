@@ -13,6 +13,7 @@ from app.schemas import (
     KosPolozkaOut,
     KvizOtazkaOut,
     KvizOut,
+    KvizPrubehIn,
     LoginIn,
     OkruhIn,
     OkruhOut,
@@ -389,6 +390,7 @@ def kviz_out(kviz: Kviz) -> KvizOut:
         model=kviz.model,
         vytvoreno=kviz.vytvoreno,
         upraveno=kviz.upraveno,
+        prubeh=kviz.prubeh,
         otazky=[
             KvizOtazkaOut(
                 id=o.id,
@@ -513,6 +515,7 @@ def create_kviz(
     else:
         kviz.stav = "generating"
         kviz.chyba = None
+        kviz.prubeh = None
         kviz.upraveno = utcnow()
         for old in list(kviz.otazky):
             db.delete(old)
@@ -688,4 +691,32 @@ def empty_kos(user: User = Me, db: Session = DB, storage=Store):
         db.delete(otazka)
 
     db.commit()
+    return {"ok": True}
+
+
+@router.put("/otazky/{otazka_id}/kviz/prubeh")
+def save_kviz_progress(
+    otazka_id: int,
+    body: KvizPrubehIn,
+    user: User = Me,
+    db: Session = DB,
+):
+    otazka = get_otazka_or_404(db, otazka_id, user)
+    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    if kviz is None or kviz.stav != "ready":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Kvíz není připravený")
+    if kviz.otazky and body.index >= len(kviz.otazky):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neplatná pozice v kvízu")
+    kviz.prubeh = body.model_dump()
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/otazky/{otazka_id}/kviz/prubeh")
+def delete_kviz_progress(otazka_id: int, user: User = Me, db: Session = DB):
+    otazka = get_otazka_or_404(db, otazka_id, user)
+    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    if kviz is not None and kviz.prubeh is not None:
+        kviz.prubeh = None
+        db.commit()
     return {"ok": True}

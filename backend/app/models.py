@@ -72,6 +72,7 @@ class Kviz(Base):
     stav: Mapped[str] = mapped_column(String(20), default="generating")
     chyba: Mapped[str | None] = mapped_column(String(500), default=None)
     model: Mapped[str | None] = mapped_column(String(100), default=None)
+    prubeh: Mapped[dict | None] = mapped_column(JSON, default=None, nullable=True)
     vytvoreno: Mapped[datetime] = mapped_column(default=utcnow)
     upraveno: Mapped[datetime] = mapped_column(default=utcnow)
 

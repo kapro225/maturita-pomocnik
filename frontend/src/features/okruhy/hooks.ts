@@ -165,6 +165,14 @@ export type KvizOtazka = {
   vysvetleni: string
 }
 
+export type KvizPrubeh = {
+  index: number
+  selected: number | null
+  revealed: boolean
+  open_text: string
+  results: boolean[]
+}
+
 export type Kviz = {
   id: number
   otazka_id: number
@@ -174,6 +182,7 @@ export type Kviz = {
   vytvoreno: string
   upraveno: string
   otazky: KvizOtazka[]
+  prubeh: KvizPrubeh | null
 }
 
 const kvizKey = (otazkaId: number) => ['otazky', otazkaId, 'kviz'] as const
@@ -197,6 +206,7 @@ export function useKviz(otazkaId: number) {
       }
     },
     retry: false,
+    staleTime: 0,
     refetchInterval: (query) =>
       query.state.data?.stav === 'generating' ? 2000 : false,
   })
@@ -294,5 +304,35 @@ export function useVysypatKos() {
   return useMutation({
     mutationFn: () => api('/kos', { method: 'DELETE' }),
     onSuccess: () => invalidatePoKosi(qc),
+  })
+}
+
+
+export function useUlozitPrubehKvizu(otazkaId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (prubeh: KvizPrubeh) =>
+      api(`/otazky/${otazkaId}/kviz/prubeh`, {
+        method: 'PUT',
+        body: JSON.stringify(prubeh),
+      }),
+    onSuccess: (_data, prubeh) => {
+      qc.setQueryData<Kviz | null>(kvizKey(otazkaId), (old) =>
+        old ? { ...old, prubeh } : old
+      )
+    },
+  })
+}
+
+export function useSmazatPrubehKvizu(otazkaId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      api(`/otazky/${otazkaId}/kviz/prubeh`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.setQueryData<Kviz | null>(kvizKey(otazkaId), (old) =>
+        old ? { ...old, prubeh: null } : old
+      )
+    },
   })
 }

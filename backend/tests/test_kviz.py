@@ -131,3 +131,34 @@ def test_daily_limit(tmp_path, monkeypatch):
     second = c.post(f"/api/otazky/{oid}/kviz")
     assert second.status_code == 429
     assert "limit" in second.json()["detail"].lower()
+
+
+def test_kviz_progress_save_resume_and_clear(prepared, monkeypatch):
+    c, oid = prepared
+    upload(c, oid)
+    assert c.put(f"/api/otazky/{oid}/kviz/prubeh", json={"index": 0}).status_code == 409
+
+    monkeypatch.setattr(api_module, "extract_pdf_text", lambda data: "text")
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions())
+    c.post(f"/api/otazky/{oid}/kviz")
+
+    state = {
+        "index": 3,
+        "selected": 1,
+        "revealed": True,
+        "open_text": "",
+        "results": [True, False, True],
+    }
+    assert c.put(f"/api/otazky/{oid}/kviz/prubeh", json=state).status_code == 200
+    quiz = c.get(f"/api/otazky/{oid}/kviz").json()
+    assert quiz["prubeh"] == state
+
+    assert c.put(f"/api/otazky/{oid}/kviz/prubeh", json={**state, "index": 99}).status_code == 400
+
+    assert c.delete(f"/api/otazky/{oid}/kviz/prubeh").status_code == 200
+    assert c.get(f"/api/otazky/{oid}/kviz").json()["prubeh"] is None
+
+    # regenerace kvízu rozdělaný postup smaže
+    c.put(f"/api/otazky/{oid}/kviz/prubeh", json=state)
+    c.post(f"/api/otazky/{oid}/kviz")
+    assert c.get(f"/api/otazky/{oid}/kviz").json()["prubeh"] is None
