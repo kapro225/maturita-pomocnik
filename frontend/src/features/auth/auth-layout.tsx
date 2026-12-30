@@ -8,7 +8,7 @@ const HIGHLIGHTS = ['Okruhy a otázky', 'Vlastní PDF', 'Opakovací kvízy']
 
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className='min-h-svh bg-background lg:grid lg:grid-cols-[1.05fr_1fr]'>
+    <div className='min-h-svh bg-transparent lg:grid lg:grid-cols-[1.05fr_1fr]'>
       <aside className='relative hidden overflow-hidden p-3 lg:flex'>
         <div className='flex w-full flex-col justify-between rounded-[30px] bg-block-lilac p-10 text-black xl:p-12'>
           <div className='flex items-center gap-2.5'>
