@@ -11,6 +11,7 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { sidebarData } from './data/sidebar-data'
+import { AiLimitWidget } from './ai-limit-widget'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
 
@@ -43,6 +44,7 @@ export function AppSidebar() {
           <NavGroup key={props.title} {...props} />
         ))}
       </SidebarContent>
+      <AiLimitWidget />
       <SidebarFooter>
         <NavUser user={sidebarData.user} />
       </SidebarFooter>

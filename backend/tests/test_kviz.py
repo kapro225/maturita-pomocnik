@@ -244,3 +244,29 @@ def test_generate_again_restores_trashed_kviz(prepared, monkeypatch):
     quiz = c.get(f"/api/otazky/{oid}/kviz").json()
     assert quiz["stav"] == "ready"
     assert quiz["prubeh"] is None
+
+
+def test_ai_limit_endpoint(prepared, monkeypatch):
+    c, oid = prepared
+    before = c.get("/api/ai-vyuziti").json()
+    assert before["limit"] == 20
+    assert before["vyuzito"] == 0
+    assert before["zbyva"] == 20
+    assert before["ai"] is True
+    assert before["reset_utc"]
+
+    upload(c, oid)
+    monkeypatch.setattr(api_module, "extract_pdf_text", lambda data: "text")
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions())
+    c.post(f"/api/otazky/{oid}/kviz")
+    after = c.get("/api/ai-vyuziti").json()
+    assert after["vyuzito"] == 1
+    assert after["zbyva"] == 19
+
+
+def test_ai_limit_endpoint_for_non_ai_account(app):
+    c = TestClient(app)
+    c.post("/api/register", json={"username": "anna", "password": "heslo123"})
+    data = c.get("/api/ai-vyuziti").json()
+    assert data["ai"] is False
+    assert data["zbyva"] == data["limit"]

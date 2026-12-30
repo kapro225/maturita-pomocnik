@@ -9,6 +9,7 @@ from app.ai import AiError, extract_pdf_text, generate_questions
 from app.auth import hash_password, verify_password
 from app.models import Aktivita, AiVyuziti, Kviz, KvizOtazka, Okruh, Otazka, User, utcnow
 from app.schemas import (
+    AiLimitOut,
     AktivitaOut,
     KosPolozkaOut,
     KvizOtazkaOut,
@@ -830,3 +831,22 @@ def list_kvizy(user: User = Me, db: Session = DB):
         )
         for kviz, otazka_nazev, okruh_nazev in rows
     ]
+
+
+@router.get("/ai-vyuziti", response_model=AiLimitOut)
+def get_ai_vyuziti(request: Request, user: User = Me, db: Session = DB):
+    settings = request.app.state.settings
+    den = datetime.now(timezone.utc).date()
+    row = db.scalar(
+        select(AiVyuziti).where(AiVyuziti.user_id == user.id, AiVyuziti.den == den)
+    )
+    vyuzito = row.pocet if row is not None else 0
+    limit = settings.ai_daily_limit
+    dalsi_den = datetime(den.year, den.month, den.day, tzinfo=timezone.utc) + timedelta(days=1)
+    return AiLimitOut(
+        limit=limit,
+        vyuzito=vyuzito,
+        zbyva=max(0, limit - vyuzito),
+        reset_utc=dalsi_den,
+        ai=user.username in settings.ai_users,
+    )

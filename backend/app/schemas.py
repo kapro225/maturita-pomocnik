@@ -114,3 +114,11 @@ class KvizPrehledOut(BaseModel):
     pocet_otazek: int
     prubeh: dict | None = None
     upraveno: datetime
+
+
+class AiLimitOut(BaseModel):
+    limit: int
+    vyuzito: int
+    zbyva: int
+    reset_utc: datetime
+    ai: bool

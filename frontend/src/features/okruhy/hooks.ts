@@ -221,6 +221,7 @@ export function useGenerateKviz(otazkaId: number) {
       qc.setQueryData(kvizKey(otazkaId), kviz)
       qc.invalidateQueries({ queryKey: ['aktivita'] })
       qc.invalidateQueries({ queryKey: ['kvizy'] })
+      qc.invalidateQueries({ queryKey: ['ai-vyuziti'] })
     },
   })
 }
@@ -360,5 +361,23 @@ export function useKvizyPrehled() {
     staleTime: 0,
     refetchInterval: (query) =>
       query.state.data?.some((k) => k.stav === 'generating') ? 2000 : false,
+  })
+}
+
+
+export type AiLimit = {
+  limit: number
+  vyuzito: number
+  zbyva: number
+  reset_utc: string
+  ai: boolean
+}
+
+export function useAiLimit() {
+  return useQuery({
+    queryKey: ['ai-vyuziti'],
+    queryFn: () => api<AiLimit>('/ai-vyuziti'),
+    staleTime: 0,
+    refetchInterval: 60000,
   })
 }
