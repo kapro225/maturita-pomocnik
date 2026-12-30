@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useAktivita } from './hooks'
@@ -83,18 +83,12 @@ function activityLabel(count: number) {
 
 export function ActivityCalendar() {
   const { data, isLoading } = useAktivita()
-  const scrollRef = useRef<HTMLDivElement>(null)
 
   const counts = useMemo(
     () => new Map((data ?? []).map((d) => [d.den, d.pocet])),
     [data]
   )
   const { weeks, monthLabels } = useMemo(() => buildWeeks(counts), [counts])
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollLeft = el.scrollWidth
-  }, [data])
 
   if (isLoading) {
     return <Skeleton className='h-[190px] rounded-[20px]' />
@@ -126,45 +120,49 @@ export function ActivityCalendar() {
         </div>
       </div>
 
-      <div ref={scrollRef} className='mt-5 overflow-x-auto pb-1'>
-        <div className='w-max'>
-          <div className='mb-1.5 flex gap-[3px]'>
-            {monthLabels.map((label, i) => (
-              <div
-                key={i}
-                className='h-4 w-[14px] shrink-0 text-[11px] leading-none text-muted-foreground'
-              >
-                {label && <span className='whitespace-nowrap'>{label}</span>}
-              </div>
-            ))}
-          </div>
-          <div className='flex gap-[3px]'>
-            {weeks.map((week, wi) => (
-              <div key={wi} className='flex flex-col gap-[3px]'>
-                {week.map((cell) => {
-                  const label =
-                    cell.count === 0
-                      ? 'žádná aktivita'
-                      : `${cell.count} ${activityLabel(cell.count)}`
-                  const dateLabel = cell.date.toLocaleDateString('cs-CZ', {
-                    day: 'numeric',
-                    month: 'long',
-                  })
-                  return (
-                    <div
-                      key={cell.key}
-                      title={cell.future ? undefined : `${dateLabel}: ${label}`}
-                      aria-label={cell.future ? undefined : `${dateLabel}: ${label}`}
-                      className={cn(
-                        'size-[14px] rounded-[3px]',
-                        cellClass(cell.count, cell.future)
-                      )}
-                    />
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+      <div className='mt-5 w-full max-w-[440px] pb-1'>
+        <div
+          className='mb-1.5 grid gap-[2px] sm:gap-[3px]'
+          style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}
+        >
+          {monthLabels.map((label, i) => (
+            <div
+              key={i}
+              className='h-4 text-[10px] leading-none text-muted-foreground sm:text-[11px]'
+            >
+              {label && <span className='whitespace-nowrap'>{label}</span>}
+            </div>
+          ))}
+        </div>
+        <div
+          className='grid gap-[2px] sm:gap-[3px]'
+          style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}
+        >
+          {weeks.map((week, wi) => (
+            <div key={wi} className='flex flex-col gap-[2px] sm:gap-[3px]'>
+              {week.map((cell) => {
+                const label =
+                  cell.count === 0
+                    ? 'žádná aktivita'
+                    : `${cell.count} ${activityLabel(cell.count)}`
+                const dateLabel = cell.date.toLocaleDateString('cs-CZ', {
+                  day: 'numeric',
+                  month: 'long',
+                })
+                return (
+                  <div
+                    key={cell.key}
+                    title={cell.future ? undefined : `${dateLabel}: ${label}`}
+                    aria-label={cell.future ? undefined : `${dateLabel}: ${label}`}
+                    className={cn(
+                      'aspect-square w-full rounded-[2px] sm:rounded-[3px]',
+                      cellClass(cell.count, cell.future)
+                    )}
+                  />
+                )
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </section>
