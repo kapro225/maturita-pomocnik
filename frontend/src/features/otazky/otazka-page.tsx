@@ -7,7 +7,6 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SidebarTrigger } from '@/components/ui/sidebar'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { useOtazka, useUploadPdf } from '@/features/okruhy/hooks'
@@ -48,26 +47,34 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
   return (
     <>
       <Header>
-        <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
         <div className='ms-auto flex items-center gap-4'>
           <ThemeSwitch />
         </div>
       </Header>
 
-      <Main>
+      <Main className='pb-16'>
         {isLoading || !otazka ? (
-          <Skeleton className='h-40 rounded-xl' />
+          <Skeleton className='h-64 rounded-3xl' />
         ) : (
-          <div className='space-y-6'>
-            <div className='space-y-2'>
-              <Link
-                to='/okruh/$okruhId'
-                params={{ okruhId: String(otazka.okruh_id) }}
-                className='inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground'
-              >
-                <ArrowLeft className='size-4' /> Zpět na okruh
-              </Link>
-              <h1 className='text-2xl font-bold tracking-tight'>{otazka.nazev}</h1>
+          <div className='space-y-7'>
+            <div className='flex flex-wrap items-start justify-between gap-6'>
+              <div className='min-w-0 max-w-3xl space-y-3'>
+                <Link
+                  to='/okruh/$okruhId'
+                  params={{ okruhId: String(otazka.okruh_id) }}
+                  className='inline-flex items-center gap-1.5 text-sm font-[480] hover:opacity-70'
+                >
+                  <ArrowLeft className='size-4' /> Zpět na okruh
+                </Link>
+                <h1 className='text-[30px] leading-[1.08] font-[340] tracking-[-0.035em] sm:text-[42px]'>
+                  {otazka.nazev}
+                </h1>
+                {otazka.ma_pdf && otazka.pdf_nazev && (
+                  <p className='truncate font-mono text-xs tracking-[0.02em] text-muted-foreground'>
+                    {otazka.pdf_nazev}
+                  </p>
+                )}
+              </div>
             </div>
 
             <QuizSection otazkaId={otazkaId} maPdf={otazka.ma_pdf} />
@@ -75,7 +82,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
             {otazka.ma_pdf ? (
               <div className='space-y-4'>
                 <div className='flex flex-wrap items-center gap-2'>
-                  <Button asChild variant='outline'>
+                  <Button asChild>
                     <a href={pdfUrl} target='_blank' rel='noreferrer'>
                       <ExternalLink /> Otevřít PDF
                     </a>
@@ -87,22 +94,20 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
                   >
                     <FileUp /> Nahradit PDF
                   </Button>
-                  {otazka.pdf_nazev && (
-                    <span className='truncate text-sm text-muted-foreground'>
-                      {otazka.pdf_nazev}
-                    </span>
-                  )}
                 </div>
-                <PdfViewer url={pdfVersion} />
+                <div className='rounded-3xl border border-border bg-card p-3 sm:p-5'>
+                  <PdfViewer url={pdfVersion} />
+                </div>
               </div>
             ) : (
-              <div className='flex flex-col items-center gap-4 rounded-xl border border-dashed p-10 text-center'>
-                <p className='text-muted-foreground'>
-                  PDF s vypracováním zatím není nahrané.
+              <div className='flex flex-col items-start gap-4 rounded-3xl bg-block-cream p-8 text-black sm:p-10'>
+                <p className='max-w-md text-[22px] leading-snug font-[340] tracking-[-0.02em]'>
+                  PDF s vypracováním zatím není nahrané. Nahraj ho a budeš ho mít po ruce i v telefonu.
                 </p>
                 <Button
                   onClick={() => inputRef.current?.click()}
                   disabled={upload.isPending}
+                  className='bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
                 >
                   <FileUp /> {upload.isPending ? 'Nahrávám…' : 'Nahrát PDF'}
                 </Button>

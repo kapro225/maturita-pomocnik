@@ -1,6 +1,6 @@
 import { ChevronsUpDown, LogOut } from 'lucide-react'
 import useDialogState from '@/hooks/use-dialog-state'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { SignOutDialog } from '@/components/sign-out-dialog'
+import { useMe } from '@/features/okruhy/hooks'
 
 type NavUserProps = {
   user: {
@@ -28,6 +29,9 @@ type NavUserProps = {
 export function NavUser({ user }: NavUserProps) {
   const { isMobile } = useSidebar()
   const [open, setOpen] = useDialogState()
+  const { data: me } = useMe()
+  const name = me?.username ?? user.name
+  const initial = name.slice(0, 1).toUpperCase()
 
   return (
     <>
@@ -39,42 +43,45 @@ export function NavUser({ user }: NavUserProps) {
                 size='lg'
                 className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
               >
-                <Avatar className='h-8 w-8 rounded-lg'>
-                  <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className='rounded-lg'>SN</AvatarFallback>
+                <Avatar className='size-8 rounded-full'>
+                  <AvatarFallback className='rounded-full bg-primary text-xs font-[540] text-primary-foreground'>
+                    {initial}
+                  </AvatarFallback>
                 </Avatar>
-                <div className='grid flex-1 text-start text-sm leading-tight'>
-                  <span className='truncate font-semibold'>{user.name}</span>
-                  <span className='truncate text-xs'>{user.email}</span>
+                <div className='grid flex-1 text-start leading-tight group-data-[collapsible=icon]:hidden'>
+                  <span className='truncate text-sm font-[480]'>{name}</span>
+                  <span className='truncate text-xs text-muted-foreground'>
+                    Přihlášený účet
+                  </span>
                 </div>
-                <ChevronsUpDown className='ms-auto size-4' />
+                <ChevronsUpDown className='ms-auto size-4 group-data-[collapsible=icon]:hidden' />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
+              className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-2xl'
               side={isMobile ? 'bottom' : 'right'}
               align='end'
               sideOffset={4}
             >
               <DropdownMenuLabel className='p-0 font-normal'>
                 <div className='flex items-center gap-2 px-1 py-1.5 text-start text-sm'>
-                  <Avatar className='h-8 w-8 rounded-lg'>
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback className='rounded-lg'>SN</AvatarFallback>
+                  <Avatar className='size-8 rounded-full'>
+                    <AvatarFallback className='rounded-full bg-primary text-xs font-[540] text-primary-foreground'>
+                      {initial}
+                    </AvatarFallback>
                   </Avatar>
-                  <div className='grid flex-1 text-start text-sm leading-tight'>
-                    <span className='truncate font-semibold'>{user.name}</span>
-                    <span className='truncate text-xs'>{user.email}</span>
+                  <div className='grid flex-1 text-start leading-tight'>
+                    <span className='truncate text-sm font-[480]'>{name}</span>
+                    <span className='truncate text-xs text-muted-foreground'>
+                      Přihlášený účet
+                    </span>
                   </div>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant='destructive'
-                onClick={() => setOpen(true)}
-              >
+              <DropdownMenuItem variant='destructive' onClick={() => setOpen(true)}>
                 <LogOut />
-                Sign out
+                Odhlásit se
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

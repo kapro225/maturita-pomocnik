@@ -16,7 +16,7 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: 'Přehled',
+      title: 'Studium',
       items: [
         {
           title: 'Okruhy',

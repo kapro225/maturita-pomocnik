@@ -10,9 +10,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SidebarTrigger } from '@/components/ui/sidebar'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import {
   useCreateOtazka,
   useDeleteOkruh,
@@ -68,51 +68,55 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
   return (
     <>
       <Header>
-        <SidebarTrigger variant='outline' className='scale-125 sm:scale-100' />
         <div className='ms-auto flex items-center gap-4'>
           <ThemeSwitch />
         </div>
       </Header>
 
-      <Main>
-        <div className='mb-6 flex flex-wrap items-center justify-between gap-4'>
-          <div className='space-y-1'>
-            <Link
-              to='/'
-              className='inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground'
-            >
-              <ArrowLeft className='size-4' /> Okruhy
-            </Link>
-            <h1 className='text-2xl font-bold tracking-tight'>{okruh?.nazev ?? 'Okruh'}</h1>
+      <Main className='pb-16'>
+        <Link
+          to='/'
+          className='inline-flex items-center gap-1.5 text-sm font-[480] hover:opacity-70'
+        >
+          <ArrowLeft className='size-4' /> Všechny okruhy
+        </Link>
+
+        <div className='mt-4 flex flex-wrap items-end justify-between gap-6 border-b border-border pb-8'>
+          <div className='max-w-3xl space-y-3'>
+            <p className='font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground'>
+              {okruh ? `Okruh ${String(okruh.poradi).padStart(2, '0')}` : 'Okruh'}
+            </p>
+            <h1 className='text-[34px] leading-[1.05] font-[340] tracking-[-0.04em] sm:text-[46px]'>
+              {okruh?.nazev ?? 'Okruh'}
+            </h1>
             {okruh && (
-              <p className='text-muted-foreground'>
+              <p className='text-[15px] font-[340] text-muted-foreground'>
                 Umím {okruh.umim} z {okruh.pocet}
-                {okruh.problem > 0 && ` · problémové: ${okruh.problem}`}
+                {okruh.problem > 0 && ` · problémové ${okruh.problem}`}
               </p>
             )}
           </div>
-          <Button variant='outline' onClick={() => setConfirmDelete(true)}>
+          <Button variant='ghost' onClick={() => setConfirmDelete(true)}>
             <Trash2 /> Smazat okruh
           </Button>
         </div>
 
         {isLoading ? (
-          <div className='space-y-2'>
+          <div className='mt-8 space-y-3'>
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className='h-14 rounded-lg' />
+              <Skeleton key={i} className='h-14 rounded-2xl' />
             ))}
           </div>
         ) : otazky?.length === 0 ? (
-          <p className='rounded-lg border border-dashed p-6 text-center text-muted-foreground'>
-            Zatím tu nejsou žádné otázky. Přidej první níže.
-          </p>
+          <div className='mt-8 rounded-3xl border border-dashed border-border p-10 text-center'>
+            <p className='text-lg font-[340] tracking-[-0.02em]'>
+              Zatím tu nejsou žádné otázky. Přidej první níže.
+            </p>
+          </div>
         ) : (
-          <ul className='space-y-2'>
+          <ul className='mt-6 divide-y divide-border border-b border-border'>
             {otazky?.map((otazka) => (
-              <li
-                key={otazka.id}
-                className='flex items-center gap-3 rounded-lg border bg-card p-3'
-              >
+              <li key={otazka.id} className='flex items-center gap-3 py-3.5 sm:gap-4'>
                 <Checkbox
                   checked={otazka.umim}
                   aria-label='Umím'
@@ -123,20 +127,24 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                 <Link
                   to='/otazka/$otazkaId'
                   params={{ otazkaId: String(otazka.id) }}
-                  className='min-w-0 flex-1 truncate font-medium hover:underline'
+                  className='min-w-0 flex-1 text-[16px] leading-snug font-[480] tracking-[-0.01em] hover:underline hover:underline-offset-4 sm:text-[17px]'
                 >
                   {otazka.nazev}
                 </Link>
                 {otazka.ma_pdf ? (
-                  <FileText className='size-4 shrink-0 text-muted-foreground' aria-label='Má PDF' />
+                  <FileText
+                    className='size-4 shrink-0 text-muted-foreground'
+                    aria-label='Má PDF'
+                  />
                 ) : (
-                  <Badge variant='outline' className='shrink-0'>
+                  <Badge variant='outline' className='hidden shrink-0 text-muted-foreground sm:inline-flex'>
                     bez PDF
                   </Badge>
                 )}
                 <Button
                   size='icon'
                   variant='ghost'
+                  className='shrink-0 text-muted-foreground hover:text-destructive'
                   aria-label='Smazat otázku'
                   title='Smazat otázku'
                   onClick={() => setOtazkaKSmazani({ id: otazka.id, nazev: otazka.nazev })}
@@ -145,8 +153,15 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                 </Button>
                 <Button
                   size='icon'
-                  variant={otazka.problem ? 'destructive' : 'ghost'}
+                  variant='ghost'
+                  className={cn(
+                    'shrink-0',
+                    otazka.problem
+                      ? '!bg-accent-magenta !text-white hover:!bg-accent-magenta/90'
+                      : 'text-muted-foreground'
+                  )}
                   aria-label='Problémová otázka'
+                  aria-pressed={otazka.problem}
                   title='Problémová otázka'
                   onClick={() =>
                     patchOtazka.mutate({ id: otazka.id, problem: !otazka.problem })
@@ -159,15 +174,33 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
           </ul>
         )}
 
-        <form onSubmit={handleCreate} className='mt-6 flex gap-2'>
-          <Input
-            value={nazev}
-            onChange={(e) => setNazev(e.target.value)}
-            placeholder='Nová maturitní otázka'
-          />
-          <Button type='submit' disabled={!nazev.trim() || createOtazka.isPending}>
-            <Plus /> Přidat
-          </Button>
+        <form
+          onSubmit={handleCreate}
+          className='mt-10 rounded-3xl bg-block-lime p-6 text-black sm:p-8'
+        >
+          <div className='max-w-xl space-y-2'>
+            <h2 className='text-[26px] leading-tight font-[540] tracking-[-0.025em]'>
+              Přidat otázku
+            </h2>
+            <p className='text-[15px] font-[340] text-black/70'>
+              Napiš název maturitní otázky. PDF k ní nahraješ až na její stránce.
+            </p>
+          </div>
+          <div className='mt-5 flex flex-col gap-3 sm:flex-row'>
+            <Input
+              value={nazev}
+              onChange={(e) => setNazev(e.target.value)}
+              placeholder='Např. Síťová vrstva modelu ISO/OSI'
+              className='border-black/15 bg-white/80 text-black placeholder:text-black/45 focus-visible:border-black focus-visible:ring-black/10 dark:bg-white/80'
+            />
+            <Button
+              type='submit'
+              disabled={!nazev.trim() || createOtazka.isPending}
+              className='shrink-0'
+            >
+              <Plus /> Přidat otázku
+            </Button>
+          </div>
         </form>
       </Main>
 

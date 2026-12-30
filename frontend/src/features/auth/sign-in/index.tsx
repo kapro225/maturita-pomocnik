@@ -1,11 +1,4 @@
 import { useSearch } from '@tanstack/react-router'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { AuthLayout } from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
@@ -14,15 +7,13 @@ export function SignIn() {
 
   return (
     <AuthLayout>
-      <Card className='max-w-sm gap-4'>
-        <CardHeader>
-          <CardTitle className='text-lg tracking-tight'>Maturitní pomocník</CardTitle>
-          <CardDescription>Přihlas se jménem a heslem, nebo si vytvoř účet.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <UserAuthForm redirectTo={redirect} />
-        </CardContent>
-      </Card>
+      <div className='space-y-2'>
+        <h2 className='text-3xl font-[540] tracking-[-0.03em]'>Přihlas se</h2>
+        <p className='text-[15px] font-[340] text-muted-foreground'>
+          Přihlas se jménem a heslem, nebo si během chvilky vytvoř účet.
+        </p>
+      </div>
+      <UserAuthForm redirectTo={redirect} />
     </AuthLayout>
   )
 }

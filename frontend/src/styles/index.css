@@ -14,7 +14,22 @@
     @apply overflow-x-hidden;
   }
   body {
-    @apply min-h-svh w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
+    @apply min-h-svh w-full bg-background font-sans text-foreground antialiased has-[div[data-variant='inset']]:bg-sidebar;
+    font-weight: 340;
+    letter-spacing: -0.01em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 540;
+    letter-spacing: -0.025em;
+  }
+
+  strong,
+  b {
+    font-weight: 540;
   }
 
   /* Override Radix scroll locking for sticky headers */

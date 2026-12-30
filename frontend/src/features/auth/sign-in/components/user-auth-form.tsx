@@ -36,7 +36,7 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
   }
 
   return (
-    <form onSubmit={onSubmit} className={cn('grid gap-3', className)} {...props}>
+    <form onSubmit={onSubmit} className={cn('grid gap-5', className)} {...props}>
       <div className='grid gap-2'>
         <Label htmlFor='username'>Jméno</Label>
         <Input
@@ -58,7 +58,7 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      <Button className='mt-2' disabled={isLoading || !username.trim() || !password}>
+      <Button className='mt-1 h-11 w-full' disabled={isLoading || !username.trim() || !password}>
         {isLoading ? (
           <Loader2 className='animate-spin' />
         ) : isRegister ? (
@@ -70,7 +70,7 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
       </Button>
       <button
         type='button'
-        className='text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground'
+        className='mx-auto text-sm font-[480] text-foreground underline decoration-1 underline-offset-4 hover:opacity-70'
         onClick={() => setMode(isRegister ? 'login' : 'register')}
       >
         {isRegister ? 'Už mám účet, přihlásit se' : 'Nemám účet, zaregistrovat se'}
