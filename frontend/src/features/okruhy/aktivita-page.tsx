@@ -1,7 +1,7 @@
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { ActivityCalendar } from './activity-calendar'
+import { ActivityCalendar, ActivityDaysCounter } from './activity-calendar'
 
 export function AktivitaPage() {
   return (
@@ -23,7 +23,10 @@ export function AktivitaPage() {
           </p>
         </section>
 
-        <ActivityCalendar />
+        <div className='mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-stretch'>
+          <ActivityCalendar />
+          <ActivityDaysCounter />
+        </div>
       </Main>
     </>
   )

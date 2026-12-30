@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
@@ -486,10 +486,9 @@ def delete_kviz(otazka_id: int, user: User = Me, db: Session = DB):
 
 @router.get("/aktivita", response_model=list[AktivitaOut])
 def get_aktivita(user: User = Me, db: Session = DB):
-    od = datetime.now(timezone.utc).date() - timedelta(days=182)
     rows = db.scalars(
         select(Aktivita)
-        .where(Aktivita.user_id == user.id, Aktivita.den >= od)
+        .where(Aktivita.user_id == user.id)
         .order_by(Aktivita.den)
     ).all()
     return [AktivitaOut(den=r.den, pocet=r.pocet) for r in rows]

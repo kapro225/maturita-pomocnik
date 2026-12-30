@@ -97,19 +97,21 @@ export function ActivityCalendar() {
   }, [data])
 
   if (isLoading) {
-    return <Skeleton className='mt-8 h-[190px] rounded-[20px]' />
+    return <Skeleton className='h-[190px] rounded-[20px]' />
   }
 
-  const activeDays = (data ?? []).filter((d) => d.pocet > 0).length
+  const activeInWeeks = weeks
+    .flat()
+    .filter((c) => !c.future && c.count > 0).length
 
   return (
-    <section className='mt-8 rounded-[20px] bg-card p-5 sm:p-6'>
+    <section className='rounded-[20px] bg-card p-5 sm:p-6'>
       <div className='flex flex-wrap items-end justify-between gap-3'>
         <div className='space-y-1'>
           <h2 className='text-lg font-semibold tracking-[-0.02em]'>Kalendář aktivity</h2>
           <p className='text-sm text-muted-foreground'>
-            {activeDays > 0
-              ? `Za posledních ${WEEKS} týdnů: ${activeDays} ${activeDays === 1 ? 'den' : activeDays >= 2 && activeDays <= 4 ? 'dny' : 'dní'} s aktivitou.`
+            {activeInWeeks > 0
+              ? `Za posledních ${WEEKS} týdnů: ${activeInWeeks} ${activeInWeeks === 1 ? 'den' : activeInWeeks >= 2 && activeInWeeks <= 4 ? 'dny' : 'dní'} s aktivitou.`
               : 'Dny, kdy ses učil. Zeleně se vybarví, když v aplikaci označíš otázku, nahraješ PDF nebo dokončíš kvíz.'}
           </p>
         </div>
@@ -166,5 +168,35 @@ export function ActivityCalendar() {
         </div>
       </div>
     </section>
+  )
+}
+
+
+export function ActivityDaysCounter() {
+  const { data, isLoading } = useAktivita()
+
+  if (isLoading) {
+    return <Skeleton className='h-[190px] rounded-[20px]' />
+  }
+
+  const activeDays = (data ?? []).filter((d) => d.pocet > 0).length
+  const label =
+    activeDays === 1 ? 'den' : activeDays >= 2 && activeDays <= 4 ? 'dny' : 'dní'
+
+  return (
+    <aside className='flex h-full flex-col justify-between rounded-[20px] bg-card p-6'>
+      <div>
+        <p className='text-sm text-muted-foreground'>Učil ses</p>
+        <p className='mt-4 flex items-baseline gap-2'>
+          <span className='text-[64px] leading-[0.9] font-semibold tracking-[-0.055em] text-success tabular-nums'>
+            {activeDays}
+          </span>
+          <span className='text-xl font-medium tracking-[-0.02em]'>{label}</span>
+        </p>
+      </div>
+      <p className='mt-6 text-sm text-muted-foreground'>
+        Každý zelený den v kalendáři je den, kdy ses učil.
+      </p>
+    </aside>
   )
 }
