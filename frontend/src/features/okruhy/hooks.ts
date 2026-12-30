@@ -219,6 +219,7 @@ export function useGenerateKviz(otazkaId: number) {
     onSuccess: (kviz) => {
       qc.setQueryData(kvizKey(otazkaId), kviz)
       qc.invalidateQueries({ queryKey: ['aktivita'] })
+      qc.invalidateQueries({ queryKey: ['kvizy'] })
     },
   })
 }
@@ -227,7 +228,10 @@ export function useDeleteKviz(otazkaId: number) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api(`/otazky/${otazkaId}/kviz`, { method: 'DELETE' }),
-    onSuccess: () => qc.setQueryData(kvizKey(otazkaId), null),
+    onSuccess: () => {
+      qc.setQueryData(kvizKey(otazkaId), null)
+      qc.invalidateQueries({ queryKey: ['kvizy'] })
+    },
   })
 }
 
@@ -334,5 +338,23 @@ export function useSmazatPrubehKvizu(otazkaId: number) {
         old ? { ...old, prubeh: null } : old
       )
     },
+  })
+}
+
+
+export type KvizPrehled = {
+  otazka_id: number
+  otazka_nazev: string
+  okruh_nazev: string
+  pocet_otazek: number
+  prubeh: KvizPrubeh | null
+  upraveno: string
+}
+
+export function useKvizyPrehled() {
+  return useQuery({
+    queryKey: ['kvizy'],
+    queryFn: () => api<KvizPrehled[]>('/kvizy'),
+    staleTime: 0,
   })
 }

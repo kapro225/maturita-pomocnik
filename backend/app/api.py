@@ -13,6 +13,7 @@ from app.schemas import (
     KosPolozkaOut,
     KvizOtazkaOut,
     KvizOut,
+    KvizPrehledOut,
     KvizPrubehIn,
     LoginIn,
     OkruhIn,
@@ -720,3 +721,30 @@ def delete_kviz_progress(otazka_id: int, user: User = Me, db: Session = DB):
         kviz.prubeh = None
         db.commit()
     return {"ok": True}
+
+
+@router.get("/kvizy", response_model=list[KvizPrehledOut])
+def list_kvizy(user: User = Me, db: Session = DB):
+    rows = db.execute(
+        select(Kviz, Otazka.nazev, Okruh.nazev)
+        .join(Otazka, Kviz.otazka_id == Otazka.id)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_(None),
+            Kviz.stav == "ready",
+        )
+        .order_by(Okruh.poradi, Okruh.id, Otazka.poradi, Otazka.id)
+    ).all()
+    return [
+        KvizPrehledOut(
+            otazka_id=kviz.otazka_id,
+            otazka_nazev=otazka_nazev,
+            okruh_nazev=okruh_nazev,
+            pocet_otazek=len(kviz.otazky),
+            prubeh=kviz.prubeh,
+            upraveno=kviz.upraveno,
+        )
+        for kviz, otazka_nazev, okruh_nazev in rows
+    ]

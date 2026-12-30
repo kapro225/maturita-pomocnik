@@ -103,3 +103,12 @@ class KosPolozkaOut(BaseModel):
     pocet_otazek: int | None = None
     ma_pdf: bool | None = None
     zbyva_sekund: int
+
+
+class KvizPrehledOut(BaseModel):
+    otazka_id: int
+    otazka_nazev: str
+    okruh_nazev: str
+    pocet_otazek: int
+    prubeh: dict | None = None
+    upraveno: datetime

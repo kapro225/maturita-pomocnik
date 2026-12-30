@@ -162,3 +162,27 @@ def test_kviz_progress_save_resume_and_clear(prepared, monkeypatch):
     c.put(f"/api/otazky/{oid}/kviz/prubeh", json=state)
     c.post(f"/api/otazky/{oid}/kviz")
     assert c.get(f"/api/otazky/{oid}/kviz").json()["prubeh"] is None
+
+
+def test_list_kvizy(prepared, monkeypatch):
+    c, oid = prepared
+    assert c.get("/api/kvizy").json() == []
+    upload(c, oid)
+    monkeypatch.setattr(api_module, "extract_pdf_text", lambda data: "text")
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions())
+    c.post(f"/api/otazky/{oid}/kviz")
+
+    items = c.get("/api/kvizy").json()
+    assert len(items) == 1
+    assert items[0]["otazka_id"] == oid
+    assert items[0]["otazka_nazev"] == "Sítě"
+    assert items[0]["okruh_nazev"] == "ICT"
+    assert items[0]["pocet_otazek"] == 20
+    assert items[0]["prubeh"] is None
+
+    state = {"index": 4, "selected": None, "revealed": False, "open_text": "", "results": [True, False, True, True]}
+    c.put(f"/api/otazky/{oid}/kviz/prubeh", json=state)
+    assert c.get("/api/kvizy").json()[0]["prubeh"] == state
+
+    c.delete(f"/api/otazky/{oid}/kviz")
+    assert c.get("/api/kvizy").json() == []

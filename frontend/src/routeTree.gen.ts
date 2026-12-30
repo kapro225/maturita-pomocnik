@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedProblemoveRouteImport } from './routes/_authenticated/problemove'
 import { Route as AuthenticatedNauceneRouteImport } from './routes/_authenticated/naucene'
+import { Route as AuthenticatedKvizyRouteImport } from './routes/_authenticated/kvizy'
 import { Route as AuthenticatedKosRouteImport } from './routes/_authenticated/kos'
 import { Route as AuthenticatedAktivitaRouteImport } from './routes/_authenticated/aktivita'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
@@ -42,6 +43,11 @@ const AuthenticatedProblemoveRoute = AuthenticatedProblemoveRouteImport.update({
 const AuthenticatedNauceneRoute = AuthenticatedNauceneRouteImport.update({
   id: '/naucene',
   path: '/naucene',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedKvizyRoute = AuthenticatedKvizyRouteImport.update({
+  id: '/kvizy',
+  path: '/kvizy',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedKosRoute = AuthenticatedKosRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/aktivita': typeof AuthenticatedAktivitaRoute
   '/kos': typeof AuthenticatedKosRoute
+  '/kvizy': typeof AuthenticatedKvizyRoute
   '/naucene': typeof AuthenticatedNauceneRoute
   '/problemove': typeof AuthenticatedProblemoveRoute
   '/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/aktivita': typeof AuthenticatedAktivitaRoute
   '/kos': typeof AuthenticatedKosRoute
+  '/kvizy': typeof AuthenticatedKvizyRoute
   '/naucene': typeof AuthenticatedNauceneRoute
   '/problemove': typeof AuthenticatedProblemoveRoute
   '/': typeof AuthenticatedIndexRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_authenticated/aktivita': typeof AuthenticatedAktivitaRoute
   '/_authenticated/kos': typeof AuthenticatedKosRoute
+  '/_authenticated/kvizy': typeof AuthenticatedKvizyRoute
   '/_authenticated/naucene': typeof AuthenticatedNauceneRoute
   '/_authenticated/problemove': typeof AuthenticatedProblemoveRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/aktivita'
     | '/kos'
+    | '/kvizy'
     | '/naucene'
     | '/problemove'
     | '/kviz/$otazkaId'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/aktivita'
     | '/kos'
+    | '/kvizy'
     | '/naucene'
     | '/problemove'
     | '/'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_authenticated/aktivita'
     | '/_authenticated/kos'
+    | '/_authenticated/kvizy'
     | '/_authenticated/naucene'
     | '/_authenticated/problemove'
     | '/_authenticated/'
@@ -243,6 +255,13 @@ declare module '@tanstack/react-router' {
       path: '/naucene'
       fullPath: '/naucene'
       preLoaderRoute: typeof AuthenticatedNauceneRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/kvizy': {
+      id: '/_authenticated/kvizy'
+      path: '/kvizy'
+      fullPath: '/kvizy'
+      preLoaderRoute: typeof AuthenticatedKvizyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/kos': {
@@ -328,6 +347,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAktivitaRoute: typeof AuthenticatedAktivitaRoute
   AuthenticatedKosRoute: typeof AuthenticatedKosRoute
+  AuthenticatedKvizyRoute: typeof AuthenticatedKvizyRoute
   AuthenticatedNauceneRoute: typeof AuthenticatedNauceneRoute
   AuthenticatedProblemoveRoute: typeof AuthenticatedProblemoveRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -339,6 +359,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAktivitaRoute: AuthenticatedAktivitaRoute,
   AuthenticatedKosRoute: AuthenticatedKosRoute,
+  AuthenticatedKvizyRoute: AuthenticatedKvizyRoute,
   AuthenticatedNauceneRoute: AuthenticatedNauceneRoute,
   AuthenticatedProblemoveRoute: AuthenticatedProblemoveRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
