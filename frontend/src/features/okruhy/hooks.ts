@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { api, json } from '@/lib/api'
+import { api, ApiError, json } from '@/lib/api'
 
 export type Okruh = {
   id: number
@@ -122,5 +122,74 @@ export function useDeleteOtazka(okruhId: number) {
       qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
       qc.invalidateQueries({ queryKey: okruhyKey })
     },
+  })
+}
+
+export type Me = {
+  username: string
+  ai: boolean
+}
+
+export type KvizOtazka = {
+  id: number
+  poradi: number
+  typ: 'choice' | 'open'
+  text: string
+  moznosti: string[] | null
+  spravna: number | null
+  vzorova_odpoved: string | null
+  vysvetleni: string
+}
+
+export type Kviz = {
+  id: number
+  otazka_id: number
+  stav: 'generating' | 'ready' | 'error'
+  chyba: string | null
+  model: string | null
+  vytvoreno: string
+  upraveno: string
+  otazky: KvizOtazka[]
+}
+
+const kvizKey = (otazkaId: number) => ['otazky', otazkaId, 'kviz'] as const
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: () => api<Me>('/me'),
+  })
+}
+
+export function useKviz(otazkaId: number) {
+  return useQuery({
+    queryKey: kvizKey(otazkaId),
+    queryFn: async () => {
+      try {
+        return await api<Kviz>(`/otazky/${otazkaId}/kviz`)
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null
+        throw err
+      }
+    },
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.stav === 'generating' ? 2000 : false,
+  })
+}
+
+export function useGenerateKviz(otazkaId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<Kviz>(`/otazky/${otazkaId}/kviz`, { method: 'POST' }),
+    onSuccess: (kviz) => qc.setQueryData(kvizKey(otazkaId), kviz),
+  })
+}
+
+export function useDeleteKviz(otazkaId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api(`/otazky/${otazkaId}/kviz`, { method: 'DELETE' }),
+    onSuccess: () => qc.setQueryData(kvizKey(otazkaId), null),
   })
 }

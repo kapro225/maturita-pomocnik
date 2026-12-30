@@ -1,11 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai import AiError, extract_pdf_text, generate_questions
 from app.auth import hash_password, verify_password
-from app.models import Okruh, Otazka, User, utcnow
+from app.models import AiVyuziti, Kviz, KvizOtazka, Okruh, Otazka, User, utcnow
 from app.schemas import (
+    KvizOtazkaOut,
+    KvizOut,
     LoginIn,
     OkruhIn,
     OkruhOut,
@@ -116,8 +121,11 @@ def logout(request: Request):
 
 
 @router.get("/me")
-def me(user: User = Me):
-    return {"username": user.username}
+def me(request: Request, user: User = Me):
+    return {
+        "username": user.username,
+        "ai": user.username in request.app.state.settings.ai_users,
+    }
 
 
 @router.get("/okruhy", response_model=list[OkruhOut])
@@ -273,3 +281,162 @@ def delete_pdf(otazka_id: int, user: User = Me, db: Session = DB, storage=Store)
     otazka.upraveno = utcnow()
     db.commit()
     return otazka_out(otazka)
+
+
+def kviz_out(kviz: Kviz) -> KvizOut:
+    return KvizOut(
+        id=kviz.id,
+        otazka_id=kviz.otazka_id,
+        stav=kviz.stav,
+        chyba=kviz.chyba,
+        model=kviz.model,
+        vytvoreno=kviz.vytvoreno,
+        upraveno=kviz.upraveno,
+        otazky=[
+            KvizOtazkaOut(
+                id=o.id,
+                poradi=o.poradi,
+                typ=o.typ,
+                text=o.text,
+                moznosti=o.moznosti,
+                spravna=o.spravna,
+                vzorova_odpoved=o.vzorova_odpoved,
+                vysvetleni=o.vysvetleni,
+            )
+            for o in kviz.otazky
+        ],
+    )
+
+
+def _ai_limit_reached(db: Session, user: User, settings) -> bool:
+    den = datetime.now(timezone.utc).date()
+    vyuziti = db.scalar(
+        select(AiVyuziti).where(AiVyuziti.user_id == user.id, AiVyuziti.den == den)
+    )
+    return vyuziti is not None and vyuziti.pocet >= settings.ai_daily_limit
+
+
+def _spend_ai_credit(db: Session, user: User) -> None:
+    den = datetime.now(timezone.utc).date()
+    vyuziti = db.scalar(
+        select(AiVyuziti).where(AiVyuziti.user_id == user.id, AiVyuziti.den == den)
+    )
+    if vyuziti is None:
+        db.add(AiVyuziti(user_id=user.id, den=den, pocet=1))
+    else:
+        vyuziti.pocet += 1
+
+
+def run_generation(session_factory, storage, settings, otazka_id: int, kviz_id: int) -> None:
+    """Běží na pozadí po odeslání odpovědi. Nikdy nesmí vyhodit výjimku ven."""
+    with session_factory() as db:
+        try:
+            kviz = db.get(Kviz, kviz_id)
+            otazka = db.get(Otazka, otazka_id)
+            if kviz is None or otazka is None or not otazka.pdf_klic:
+                return
+            try:
+                text = extract_pdf_text(storage.read(otazka.pdf_klic))
+                questions, model = generate_questions(text, settings)
+            except AiError as exc:
+                kviz.stav = "error"
+                kviz.chyba = str(exc)[:500]
+                kviz.upraveno = utcnow()
+                db.commit()
+                return
+            for i, q in enumerate(questions, start=1):
+                db.add(
+                    KvizOtazka(
+                        kviz_id=kviz.id,
+                        poradi=i,
+                        typ=q["typ"],
+                        text=q["text"],
+                        moznosti=q["moznosti"],
+                        spravna=q["spravna"],
+                        vzorova_odpoved=q["vzorova_odpoved"],
+                        vysvetleni=q["vysvetleni"],
+                    )
+                )
+            kviz.stav = "ready"
+            kviz.model = model[:100]
+            kviz.chyba = None
+            kviz.upraveno = utcnow()
+            db.commit()
+        except Exception:
+            db.rollback()
+            try:
+                kviz = db.get(Kviz, kviz_id)
+                if kviz is not None:
+                    kviz.stav = "error"
+                    kviz.chyba = "Generování kvízu se nepovedlo. Zkus to prosím znovu."
+                    kviz.upraveno = utcnow()
+                    db.commit()
+            except Exception:
+                pass
+
+
+@router.get("/otazky/{otazka_id}/kviz", response_model=KvizOut)
+def get_kviz(otazka_id: int, user: User = Me, db: Session = DB):
+    otazka = get_otazka_or_404(db, otazka_id, user)
+    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    if kviz is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kvíz zatím není vytvořený")
+    return kviz_out(kviz)
+
+
+@router.post("/otazky/{otazka_id}/kviz", response_model=KvizOut, status_code=202)
+def create_kviz(
+    otazka_id: int,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    user: User = Me,
+    db: Session = DB,
+):
+    settings = request.app.state.settings
+    if user.username not in settings.ai_users:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "AI kvízy jsou zatím dostupné jen pro vybrané účty")
+    otazka = get_otazka_or_404(db, otazka_id, user)
+    if not otazka.pdf_klic:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nejdřív nahraj PDF, z kterého se kvíz vytvoří")
+
+    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    if kviz is not None and kviz.stav == "generating":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Kvíz se právě generuje")
+    if _ai_limit_reached(db, user, settings):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Denní limit generování kvízů ({settings.ai_daily_limit}) je vyčerpaný. Zkus to zítra.",
+        )
+
+    _spend_ai_credit(db, user)
+    if kviz is None:
+        kviz = Kviz(otazka_id=otazka.id, stav="generating")
+        db.add(kviz)
+    else:
+        kviz.stav = "generating"
+        kviz.chyba = None
+        kviz.upraveno = utcnow()
+        for old in list(kviz.otazky):
+            db.delete(old)
+    db.commit()
+
+    background_tasks.add_task(
+        run_generation,
+        request.app.state.session_factory,
+        request.app.state.storage,
+        settings,
+        otazka.id,
+        kviz.id,
+    )
+    db.refresh(kviz)
+    return kviz_out(kviz)
+
+
+@router.delete("/otazky/{otazka_id}/kviz")
+def delete_kviz(otazka_id: int, user: User = Me, db: Session = DB):
+    otazka = get_otazka_or_404(db, otazka_id, user)
+    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    if kviz is not None:
+        db.delete(kviz)
+        db.commit()
+    return {"ok": True}

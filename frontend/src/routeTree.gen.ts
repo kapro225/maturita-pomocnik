@@ -19,6 +19,7 @@ import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as AuthenticatedOtazkaOtazkaIdRouteImport } from './routes/_authenticated/otazka.$otazkaId'
 import { Route as AuthenticatedOkruhOkruhIdRouteImport } from './routes/_authenticated/okruh.$okruhId'
+import { Route as AuthenticatedKvizOtazkaIdRouteImport } from './routes/_authenticated/kviz.$otazkaId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -71,6 +72,12 @@ const AuthenticatedOkruhOkruhIdRoute =
     path: '/okruh/$okruhId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedKvizOtazkaIdRoute =
+  AuthenticatedKvizOtazkaIdRouteImport.update({
+    id: '/kviz/$otazkaId',
+    path: '/kviz/$otazkaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
   '/otazka/$otazkaId': typeof AuthenticatedOtazkaOtazkaIdRoute
 }
@@ -91,6 +99,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/': typeof AuthenticatedIndexRoute
+  '/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
   '/otazka/$otazkaId': typeof AuthenticatedOtazkaOtazkaIdRoute
 }
@@ -104,6 +113,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/_authenticated/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
   '/_authenticated/otazka/$otazkaId': typeof AuthenticatedOtazkaOtazkaIdRoute
 }
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/kviz/$otazkaId'
     | '/okruh/$okruhId'
     | '/otazka/$otazkaId'
   fileRoutesByTo: FileRoutesByTo
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/'
+    | '/kviz/$otazkaId'
     | '/okruh/$okruhId'
     | '/otazka/$otazkaId'
   id:
@@ -140,6 +152,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/'
+    | '/_authenticated/kviz/$otazkaId'
     | '/_authenticated/okruh/$okruhId'
     | '/_authenticated/otazka/$otazkaId'
   fileRoutesById: FileRoutesById
@@ -226,17 +239,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOkruhOkruhIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/kviz/$otazkaId': {
+      id: '/_authenticated/kviz/$otazkaId'
+      path: '/kviz/$otazkaId'
+      fullPath: '/kviz/$otazkaId'
+      preLoaderRoute: typeof AuthenticatedKvizOtazkaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedKvizOtazkaIdRoute: typeof AuthenticatedKvizOtazkaIdRoute
   AuthenticatedOkruhOkruhIdRoute: typeof AuthenticatedOkruhOkruhIdRoute
   AuthenticatedOtazkaOtazkaIdRoute: typeof AuthenticatedOtazkaOtazkaIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedKvizOtazkaIdRoute: AuthenticatedKvizOtazkaIdRoute,
   AuthenticatedOkruhOkruhIdRoute: AuthenticatedOkruhOkruhIdRoute,
   AuthenticatedOtazkaOtazkaIdRoute: AuthenticatedOtazkaOtazkaIdRoute,
 }

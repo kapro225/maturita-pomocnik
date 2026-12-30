@@ -12,6 +12,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { useOtazka, useUploadPdf } from '@/features/okruhy/hooks'
 import { PdfViewer } from './pdf-viewer'
+import { QuizSection } from '@/features/kvizy/quiz-section'
 
 function errorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : 'Nahrání se nepovedlo'
@@ -68,6 +69,8 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
               </Link>
               <h1 className='text-2xl font-bold tracking-tight'>{otazka.nazev}</h1>
             </div>
+
+            <QuizSection otazkaId={otazkaId} maPdf={otazka.ma_pdf} />
 
             {otazka.ma_pdf ? (
               <div className='space-y-4'>

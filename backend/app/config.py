@@ -16,7 +16,7 @@ class Settings:
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-120b"
     openrouter_api_key: str | None = None
-    openrouter_model: str = "openrouter/free"
+    openrouter_model: str = "z-ai/glm-5.3:free"
     ai_users: frozenset[str] = field(default_factory=lambda: frozenset({"karel"}))
     ai_daily_limit: int = 20
 
@@ -44,7 +44,7 @@ def load_settings() -> Settings:
         groq_api_key=os.environ.get("GROQ_API_KEY"),
         groq_model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
         openrouter_api_key=os.environ.get("OPENROUTER_API_KEY"),
-        openrouter_model=os.environ.get("OPENROUTER_MODEL", "openrouter/free"),
+        openrouter_model=os.environ.get("OPENROUTER_MODEL", "z-ai/glm-5.3:free"),
         ai_users=_ai_users(),
         ai_daily_limit=int(os.environ.get("AI_DAILY_LIMIT", "20")),
     )

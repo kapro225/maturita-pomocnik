@@ -1,12 +1,17 @@
 """Generování opakovacích kvízů z textu PDF přes Groq (free) se zálohou OpenRouter (free)."""
 
 import json
+import logging
+import re
+import time
 from io import BytesIO
 
 import httpx
 from pypdf import PdfReader
 
 from app.config import Settings
+
+logger = logging.getLogger(__name__)
 
 POCET_KLIKACICH = 14
 POCET_OTEVRENYCH = 6
@@ -19,24 +24,80 @@ SYSTEM_PROMPT = (
     "z maturitních poznámek. Drž se výhradně obsahu, který dostaneš."
 )
 
+# Strict structured output pro Groq: hlídá přesně 14 klikacích (4 možnosti) a 6 otevřených otázek.
+KVIZ_SCHEMA = {
+    "name": "opakovaci_kviz",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "klikaci": {
+                "type": "array",
+                "minItems": POCET_KLIKACICH,
+                "maxItems": POCET_KLIKACICH,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string"},
+                        "moznosti": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {"type": "string"},
+                        },
+                        "spravna": {"type": "integer", "enum": [0, 1, 2, 3]},
+                        "vysvetleni": {"type": "string"},
+                    },
+                    "required": ["text", "moznosti", "spravna", "vysvetleni"],
+                    "additionalProperties": False,
+                },
+            },
+            "otevrene": {
+                "type": "array",
+                "minItems": POCET_OTEVRENYCH,
+                "maxItems": POCET_OTEVRENYCH,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string"},
+                        "vzorova_odpoved": {"type": "string"},
+                        "vysvetleni": {"type": "string"},
+                    },
+                    "required": ["text", "vzorova_odpoved", "vysvetleni"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["klikaci", "otevrene"],
+        "additionalProperties": False,
+    },
+}
+
 
 def create_prompt(text: str) -> str:
     return f"""Z následujícího textu maturitních poznámek vytvoř opakovací kvíz.
 
 Vrať POUZE JSON objekt v tomto tvaru (bez komentářů a bez markdownu):
 {{
-  "otazky": [
-    {{"typ": "choice", "text": "otázka", "moznosti": ["A", "B", "C", "D"], "spravna": 0, "vysvetleni": "krátké vysvětlení"}},
-    {{"typ": "open", "text": "otázka", "vzorova_odpoved": "vzorová odpověď", "vysvetleni": "krátké vysvětlení"}}
+  "klikaci": [
+    {{"text": "otázka", "moznosti": ["A", "B", "C", "D"], "spravna": 0, "vysvetleni": "krátké vysvětlení"}}
+  ],
+  "otevrene": [
+    {{"text": "otázka", "vzorova_odpoved": "vzorová odpověď", "vysvetleni": "krátké vysvětlení"}}
   ]
 }}
 
 Požadavky:
-- Přesně {POCET_CELKEM} otázek: {POCET_KLIKACICH} typu "choice" a {POCET_OTEVRENYCH} typu "open".
-- U "choice" jsou vždy 4 možnosti, právě jedna správná a "spravna" je její index 0-3.
+- "klikaci" obsahuje přesně {POCET_KLIKACICH} otázek, každá má 4 možnosti a "spravna" je index správné možnosti 0-3.
+- "otevrene" obsahuje přesně {POCET_OTEVRENYCH} otevřených otázek.
 - Otázky pokrývají hlavní myšlenky textu a jsou v češtině.
 - "vysvetleni" je stručné, maximálně 2 věty.
-- Nic nevymýšlej mimo text. Když text něco neobsahuje, neptej se na to.
+- Nic nevymýšlej mimo text.
+- Každá otázka se musí ptát na učivo (pojmy, definice, principy, příklady), ne na samotný text.
+  Nikdy se neptej na to, co v textu chybí nebo není zmíněno (např. „Která struktura není v textu zmíněna?“).
+  Nepoužívej formulace „v textu“, „podle textu“, „v ukázce“, „uvedený v textu“.
+  Otázka musí dávat smysl i bez přiloženého textu.
+- V možnostech nepoužívej „všechny uvedené“, „žádná z možností“ ani podobné.
 
 TEXT:
 \"\"\"
@@ -44,8 +105,49 @@ TEXT:
 \"\"\""""
 
 
+STRICT_SUFFIX = """
+
+DŮLEŽITÉ: Předchozí pokus nevyhověl. Vytvoř znovu všech 20 otázek, ale:
+- žádná otázka se nesmí ptát na samotný text ani na to, co v textu není nebo není zmíněno,
+- nepoužívej formulace „v textu“, „podle textu“, „uvedený v textu“,
+- nepoužívej možnosti „všechny uvedené“ / „žádná z možností“.
+Otázky musí být použitelné i bez přiloženého textu.
+"""
+
+# Otázky a možnosti, které se ptají na text nebo používají negaci místo učiva.
+BANNED_PATTERNS = [
+    r"\bv textu\b",
+    r"\bpodle textu\b",
+    r"\bz textu\b",
+    r"\bdo textu\b",
+    r"\bu textu\b",
+    r"\bv uk[áa]zce\b",
+    r"\bv odstavci\b",
+    r"\btext (ne)?(obsahuje|zmi[ňn]uje|uv[áa]d[íi]|popisuje)",
+    r"\b(ne)?(obsahuje|zmi[ňn]uje|uv[áa]d[íi]) text\b",
+    r"nen[íi] (v|uveden|zm[íi]n[ěe]n|obsa[žz]en|pops[áa]n)",
+    r"\bneobsahuje\b",
+    r"\bnevyskytuje\b",
+    r"nen[íi] pravda",
+    r"nen[íi] spr[áa]vn",
+    r"kter[áaý] z n[áa]sleduj[íi]c[íi]ch .* nen[íi]",
+    r"co z n[áa]sleduj[íi]c[íi]ho nen[íi]",
+    r"\bkrom[ěe]\b",
+    r"\bvyjma\b",
+    r"v[šs]echny (uveden|tyto|jsou)",
+    r"[žz][áa]dn[áa] z (mo[žz]nost[íi]|uveden)",
+]
+BANNED_RE = re.compile("|".join(BANNED_PATTERNS), re.IGNORECASE)
+
+
 class AiError(Exception):
     """Chyba generování s českou zprávou pro uživatele."""
+
+
+class AiFormatError(AiError):
+    """AI vrátila obsah, který nemá požadovaný tvar nebo obsahuje zakázané otázky."""
+
+    retry_after: float = 0.0
 
 
 def extract_pdf_text(data: bytes) -> str:
@@ -84,24 +186,37 @@ def _parse_json(content: str) -> dict:
                 return json.loads(content[start : end + 1])
             except json.JSONDecodeError:
                 pass
-        raise AiError("AI vrátila odpověď, která není platný JSON. Zkus to prosím znovu.")
+        raise AiFormatError("AI vrátila odpověď, která není platný JSON. Zkus to prosím znovu.")
 
 
 def _short(value: object, limit: int) -> str:
     return str(value or "").strip()[:limit]
 
 
+def _check_content(text: str, options: list[str] | None) -> None:
+    parts = [text] + (options or [])
+    for part in parts:
+        if BANNED_RE.search(part):
+            raise AiFormatError(
+                "AI vytvořila otázku o textu místo o učivu. Zkus to prosím znovu."
+            )
+
+
 def normalize_questions(data: dict) -> list[dict]:
-    if not isinstance(data, dict) or not isinstance(data.get("otazky"), list):
-        raise AiError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+    if not isinstance(data, dict):
+        raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
 
     questions: list[dict] = []
-    for item in data["otazky"]:
-        if not isinstance(item, dict):
-            raise AiError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
-        typ = item.get("typ")
-        text = _short(item.get("text"), 1000)
-        if typ == "choice":
+
+    if "klikaci" in data or "otevrene" in data:
+        klikaci = data.get("klikaci")
+        otevrene = data.get("otevrene")
+        if not isinstance(klikaci, list) or not isinstance(otevrene, list):
+            raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+        for item in klikaci:
+            if not isinstance(item, dict):
+                raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+            text = _short(item.get("text"), 1000)
             options = item.get("moznosti")
             correct = item.get("spravna")
             if (
@@ -113,21 +228,27 @@ def normalize_questions(data: dict) -> list[dict]:
                 or isinstance(correct, bool)
                 or not 0 <= correct <= 3
             ):
-                raise AiError("AI vygenerovala neplatnou otázku. Zkus to prosím znovu.")
+                raise AiFormatError("AI vygenerovala neplatnou otázku. Zkus to prosím znovu.")
+            options_clean = [_short(o, 500) for o in options]
+            _check_content(text, options_clean)
             questions.append(
                 {
                     "typ": "choice",
                     "text": text,
-                    "moznosti": [_short(o, 500) for o in options],
+                    "moznosti": options_clean,
                     "spravna": correct,
                     "vzorova_odpoved": None,
                     "vysvetleni": _short(item.get("vysvetleni"), 2000),
                 }
             )
-        elif typ == "open":
+        for item in otevrene:
+            if not isinstance(item, dict):
+                raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+            text = _short(item.get("text"), 1000)
             answer = _short(item.get("vzorova_odpoved"), 2000)
             if not text or not answer:
-                raise AiError("AI vygenerovala neplatnou otevřenou otázku. Zkus to prosím znovu.")
+                raise AiFormatError("AI vygenerovala neplatnou otevřenou otázku. Zkus to prosím znovu.")
+            _check_content(text, None)
             questions.append(
                 {
                     "typ": "open",
@@ -138,16 +259,78 @@ def normalize_questions(data: dict) -> list[dict]:
                     "vysvetleni": _short(item.get("vysvetleni"), 2000),
                 }
             )
-        else:
-            raise AiError("AI vygenerovala neznámý typ otázky. Zkus to prosím znovu.")
+    else:
+        # starší tvar {"otazky": [...]} – používá se v testech a jako rezerva
+        if not isinstance(data.get("otazky"), list):
+            raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+        for item in data["otazky"]:
+            if not isinstance(item, dict):
+                raise AiFormatError("AI vrátila neočekávaný formát. Zkus to prosím znovu.")
+            typ = item.get("typ")
+            text = _short(item.get("text"), 1000)
+            if typ == "choice":
+                options = item.get("moznosti")
+                correct = item.get("spravna")
+                if (
+                    not text
+                    or not isinstance(options, list)
+                    or len(options) != 4
+                    or not all(_short(o, 500) for o in options)
+                    or not isinstance(correct, int)
+                    or isinstance(correct, bool)
+                    or not 0 <= correct <= 3
+                ):
+                    raise AiFormatError("AI vygenerovala neplatnou otázku. Zkus to prosím znovu.")
+                options_clean = [_short(o, 500) for o in options]
+                _check_content(text, options_clean)
+                questions.append(
+                    {
+                        "typ": "choice",
+                        "text": text,
+                        "moznosti": options_clean,
+                        "spravna": correct,
+                        "vzorova_odpoved": None,
+                        "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                    }
+                )
+            elif typ == "open":
+                answer = _short(item.get("vzorova_odpoved"), 2000)
+                if not text or not answer:
+                    raise AiFormatError(
+                        "AI vygenerovala neplatnou otevřenou otázku. Zkus to prosím znovu."
+                    )
+                _check_content(text, None)
+                questions.append(
+                    {
+                        "typ": "open",
+                        "text": text,
+                        "moznosti": None,
+                        "spravna": None,
+                        "vzorova_odpoved": answer,
+                        "vysvetleni": _short(item.get("vysvetleni"), 2000),
+                    }
+                )
+            else:
+                raise AiFormatError("AI vygenerovala neznámý typ otázky. Zkus to prosím znovu.")
 
     choice = sum(1 for q in questions if q["typ"] == "choice")
     opened = sum(1 for q in questions if q["typ"] == "open")
     if (choice, opened) != (POCET_KLIKACICH, POCET_OTEVRENYCH):
-        raise AiError(
+        raise AiFormatError(
             f"AI nevrátila požadovaný počet otázek ({POCET_KLIKACICH} klikacích a {POCET_OTEVRENYCH} otevřených). Zkus to prosím znovu."
         )
     return questions
+
+
+def _parse_duration(value: str | None) -> float:
+    """Převede hlavičku Groqu typu '29.565s' nebo '1m2.5s' na sekundy."""
+    if not value:
+        return 0.0
+    total = 0.0
+    for number, unit in re.findall(r"(\d+(?:\.\d+)?)(ms|s|m|h)", value):
+        factor = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}[unit]
+        total += float(number) * factor
+    return total
 
 
 def _call_openai_compatible(
@@ -158,6 +341,7 @@ def _call_openai_compatible(
     *,
     json_mode: bool,
     timeout: float = 90.0,
+    reasoning_effort: str | None = None,
 ) -> list[dict]:
     payload: dict = {
         "model": model,
@@ -169,7 +353,10 @@ def _call_openai_compatible(
         "max_tokens": MAX_TOKENU,
     }
     if json_mode:
-        payload["response_format"] = {"type": "json_object"}
+        # Groq: strict structured output (hlídá tvar i počty otázek)
+        payload["response_format"] = {"type": "json_schema", "json_schema": KVIZ_SCHEMA}
+    if reasoning_effort:
+        payload["reasoning_effort"] = reasoning_effort
     response = httpx.post(
         url,
         headers={
@@ -187,7 +374,41 @@ def _call_openai_compatible(
         content = body["choices"][0]["message"]["content"] or ""
     except (KeyError, IndexError, TypeError) as exc:
         raise AiError("AI služba vrátila neočekávanou odpověď.") from exc
-    return normalize_questions(_parse_json(content))
+    try:
+        return normalize_questions(_parse_json(content))
+    except AiFormatError as exc:
+        # Po minutovém limitu tokenů (TPM) se musí chvíli počkat, než jde poslat další požadavek.
+        exc.retry_after = _parse_duration(response.headers.get("x-ratelimit-reset-tokens"))
+        raise
+
+
+def _attempt(
+    url: str,
+    api_key: str,
+    model: str,
+    prompt: str,
+    *,
+    json_mode: bool,
+    reasoning_effort: str | None = None,
+) -> list[dict]:
+    try:
+        return _call_openai_compatible(
+            url, api_key, model, prompt, json_mode=json_mode, reasoning_effort=reasoning_effort
+        )
+    except AiFormatError as exc:
+        # Krátce počkej, pokud by další volání narazilo na minutový limit tokenů.
+        wait = getattr(exc, "retry_after", 0.0)
+        if wait > 0:
+            time.sleep(min(wait, 65.0) + 1.0)
+        # Jednou zkusíme znovu s přísnějším pokynem.
+        return _call_openai_compatible(
+            url,
+            api_key,
+            model,
+            prompt + STRICT_SUFFIX,
+            json_mode=json_mode,
+            reasoning_effort=reasoning_effort,
+        )
 
 
 def generate_questions(text: str, settings: Settings) -> tuple[list[dict], str]:
@@ -197,30 +418,35 @@ def generate_questions(text: str, settings: Settings) -> tuple[list[dict], str]:
 
     if settings.groq_api_key:
         try:
-            questions = _call_openai_compatible(
-                "https://api.groq.com/openai/v1/chat/completions",
-                settings.groq_api_key,
+            return (
+                _attempt(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    settings.groq_api_key,
+                    settings.groq_model,
+                    prompt,
+                    json_mode=True,
+                    reasoning_effort="low",
+                ),
                 settings.groq_model,
-                prompt,
-                json_mode=True,
-                timeout=90.0,
             )
-            return questions, settings.groq_model
         except Exception as exc:
+            logger.warning("Groq selhal: %s", exc)
             errors.append(f"groq: {exc}")
 
     if settings.openrouter_api_key:
         try:
-            questions = _call_openai_compatible(
-                "https://openrouter.ai/api/v1/chat/completions",
-                settings.openrouter_api_key,
+            return (
+                _attempt(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    settings.openrouter_api_key,
+                    settings.openrouter_model,
+                    prompt,
+                    json_mode=False,
+                ),
                 settings.openrouter_model,
-                prompt,
-                json_mode=False,
-                timeout=90.0,
             )
-            return questions, settings.openrouter_model
         except Exception as exc:
+            logger.warning("OpenRouter selhal: %s", exc)
             errors.append(f"openrouter: {exc}")
 
     if not errors:

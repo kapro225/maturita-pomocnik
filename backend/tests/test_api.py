@@ -18,7 +18,7 @@ def test_register_and_login(app):
     c.cookies.clear()
     assert c.post("/api/login", json={"username": "anna", "password": "spatne"}).status_code == 401
     assert c.post("/api/login", json={"username": "anna", "password": "heslo123"}).status_code == 200
-    assert c.get("/api/me").json() == {"username": "anna"}
+    assert c.get("/api/me").json() == {"username": "anna", "ai": False}
 
 
 def test_duplicate_username(client):
