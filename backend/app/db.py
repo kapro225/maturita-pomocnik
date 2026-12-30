@@ -35,6 +35,7 @@ def _ensure_columns(engine) -> None:
         ("okruh", "smazano", "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"),
         ("otazka", "smazano", "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"),
         ("kviz", "prubeh", "JSON"),
+        ("kviz", "smazano", "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"),
     ]
     for table, column, column_type in additions:
         if has_column(table, column):

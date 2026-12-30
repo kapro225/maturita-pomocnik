@@ -109,6 +109,7 @@ class KvizPrehledOut(BaseModel):
     otazka_id: int
     otazka_nazev: str
     okruh_nazev: str
+    stav: str
     pocet_otazek: int
     prubeh: dict | None = None
     upraveno: datetime

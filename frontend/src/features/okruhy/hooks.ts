@@ -259,7 +259,7 @@ export function useZaznamAktivity() {
 
 
 export type KosPolozka = {
-  typ: 'okruh' | 'otazka'
+  typ: 'okruh' | 'otazka' | 'kviz'
   id: number
   nazev: string
   okruh_id: number | null
@@ -269,7 +269,7 @@ export type KosPolozka = {
   zbyva_sekund: number
 }
 
-export type KosVstup = { typ: 'okruh' | 'otazka'; id: number }
+export type KosVstup = { typ: 'okruh' | 'otazka' | 'kviz'; id: number }
 
 export function useKos() {
   return useQuery({
@@ -346,6 +346,7 @@ export type KvizPrehled = {
   otazka_id: number
   otazka_nazev: string
   okruh_nazev: string
+  stav: 'generating' | 'ready'
   pocet_otazek: number
   prubeh: KvizPrubeh | null
   upraveno: string
@@ -356,5 +357,7 @@ export function useKvizyPrehled() {
     queryKey: ['kvizy'],
     queryFn: () => api<KvizPrehled[]>('/kvizy'),
     staleTime: 0,
+    refetchInterval: (query) =>
+      query.state.data?.some((k) => k.stav === 'generating') ? 2000 : false,
   })
 }

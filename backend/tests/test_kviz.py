@@ -186,3 +186,58 @@ def test_list_kvizy(prepared, monkeypatch):
 
     c.delete(f"/api/otazky/{oid}/kviz")
     assert c.get("/api/kvizy").json() == []
+
+
+def test_kviz_trash_restore_and_permanent_delete(prepared, monkeypatch):
+    c, oid = prepared
+    upload(c, oid)
+    monkeypatch.setattr(api_module, "extract_pdf_text", lambda data: "text")
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions())
+    c.post(f"/api/otazky/{oid}/kviz")
+    kviz_id = c.get(f"/api/otazky/{oid}/kviz").json()["id"]
+
+    assert c.delete(f"/api/otazky/{oid}/kviz").status_code == 200
+    assert c.get(f"/api/otazky/{oid}/kviz").status_code == 404
+    assert c.get("/api/kvizy").json() == []
+
+    kos = c.get("/api/kos").json()
+    assert len(kos) == 1
+    assert (kos[0]["typ"], kos[0]["id"], kos[0]["nazev"], kos[0]["okruh_nazev"]) == (
+        "kviz",
+        kviz_id,
+        "Sítě",
+        "ICT",
+    )
+    assert kos[0]["zbyva_sekund"] > 0
+
+    assert c.post(f"/api/kos/kviz/{kviz_id}/obnovit").status_code == 200
+    assert c.get("/api/kos").json() == []
+    assert c.get(f"/api/otazky/{oid}/kviz").json()["stav"] == "ready"
+    assert len(c.get("/api/kvizy").json()) == 1
+
+    # znovu do koše a tentokrát natrvalo
+    c.delete(f"/api/otazky/{oid}/kviz")
+    assert c.delete(f"/api/kos/kviz/{kviz_id}").status_code == 200
+    assert c.get("/api/kos").json() == []
+    assert c.get(f"/api/otazky/{oid}/kviz").status_code == 404
+
+    # po trvalém smazání jde kvíz znovu vygenerovat
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions("Nový "))
+    assert c.post(f"/api/otazky/{oid}/kviz").status_code == 202
+    assert c.get(f"/api/otazky/{oid}/kviz").json()["stav"] == "ready"
+
+
+def test_generate_again_restores_trashed_kviz(prepared, monkeypatch):
+    c, oid = prepared
+    upload(c, oid)
+    monkeypatch.setattr(api_module, "extract_pdf_text", lambda data: "text")
+    monkeypatch.setattr(api_module, "generate_questions", lambda text, settings: fake_questions())
+    c.post(f"/api/otazky/{oid}/kviz")
+    c.delete(f"/api/otazky/{oid}/kviz")
+    assert len(c.get("/api/kos").json()) == 1
+
+    assert c.post(f"/api/otazky/{oid}/kviz").status_code == 202
+    assert c.get("/api/kos").json() == []
+    quiz = c.get(f"/api/otazky/{oid}/kviz").json()
+    assert quiz["stav"] == "ready"
+    assert quiz["prubeh"] is None

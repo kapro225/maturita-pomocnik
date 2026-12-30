@@ -80,6 +80,15 @@ def purge_expired_trash(db: Session, storage) -> None:
         changed = True
 
     if changed:
+        db.flush()
+    kvizy = db.scalars(
+        select(Kviz).where(Kviz.smazano.is_not(None), Kviz.smazano <= limit)
+    ).all()
+    for kviz in kvizy:
+        db.delete(kviz)
+        changed = True
+
+    if changed:
         db.commit()
 
 
@@ -478,7 +487,9 @@ def run_generation(session_factory, storage, settings, otazka_id: int, kviz_id: 
 @router.get("/otazky/{otazka_id}/kviz", response_model=KvizOut)
 def get_kviz(otazka_id: int, user: User = Me, db: Session = DB):
     otazka = get_otazka_or_404(db, otazka_id, user)
-    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    kviz = db.scalar(
+        select(Kviz).where(Kviz.otazka_id == otazka.id, Kviz.smazano.is_(None))
+    )
     if kviz is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Kvíz zatím není vytvořený")
     return kviz_out(kviz)
@@ -500,7 +511,7 @@ def create_kviz(
         raise HTTPException(status.HTTP_409_CONFLICT, "Nejdřív nahraj PDF, z kterého se kvíz vytvoří")
 
     kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
-    if kviz is not None and kviz.stav == "generating":
+    if kviz is not None and kviz.stav == "generating" and kviz.smazano is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Kvíz se právě generuje")
     if _ai_limit_reached(db, user, settings):
         raise HTTPException(
@@ -517,6 +528,7 @@ def create_kviz(
         kviz.stav = "generating"
         kviz.chyba = None
         kviz.prubeh = None
+        kviz.smazano = None
         kviz.upraveno = utcnow()
         for old in list(kviz.otazky):
             db.delete(old)
@@ -537,10 +549,13 @@ def create_kviz(
 @router.delete("/otazky/{otazka_id}/kviz")
 def delete_kviz(otazka_id: int, user: User = Me, db: Session = DB):
     otazka = get_otazka_or_404(db, otazka_id, user)
-    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    kviz = db.scalar(
+        select(Kviz).where(Kviz.otazka_id == otazka.id, Kviz.smazano.is_(None))
+    )
     if kviz is not None:
-        db.delete(kviz)
+        kviz.smazano = utcnow()
         db.commit()
+        return {"ok": True, "presunuto_do_kose": True}
     return {"ok": True}
 
 
@@ -607,6 +622,31 @@ def get_kos(user: User = Me, db: Session = DB):
             )
         )
 
+    kvizy = db.execute(
+        select(Kviz, Otazka.nazev, Okruh.nazev)
+        .join(Otazka, Kviz.otazka_id == Otazka.id)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_(None),
+            Kviz.smazano.is_not(None),
+        )
+        .order_by(Kviz.smazano.desc())
+    ).all()
+    for kviz, otazka_nazev, okruh_nazev in kvizy:
+        zbyva = int((_utc(kviz.smazano) + TRASH_RETENTION - now).total_seconds())
+        items.append(
+            KosPolozkaOut(
+                typ="kviz",
+                id=kviz.id,
+                nazev=otazka_nazev,
+                okruh_nazev=okruh_nazev,
+                pocet_otazek=len(kviz.otazky),
+                zbyva_sekund=max(0, zbyva),
+            )
+        )
+
     items.sort(key=lambda i: i.zbyva_sekund)
     return items
 
@@ -640,6 +680,24 @@ def _trashed_otazka_or_404(db: Session, otazka_id: int, user: User) -> Otazka:
     return otazka
 
 
+def _trashed_kviz_or_404(db: Session, kviz_id: int, user: User) -> Kviz:
+    kviz = db.scalar(
+        select(Kviz)
+        .join(Otazka, Kviz.otazka_id == Otazka.id)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(
+            Kviz.id == kviz_id,
+            Okruh.user_id == user.id,
+            Okruh.smazano.is_(None),
+            Otazka.smazano.is_(None),
+            Kviz.smazano.is_not(None),
+        )
+    )
+    if kviz is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "V koši nenalezeno")
+    return kviz
+
+
 @router.post("/kos/{typ}/{polozka_id}/obnovit")
 def restore_from_kos(typ: str, polozka_id: int, user: User = Me, db: Session = DB):
     if typ == "okruh":
@@ -648,6 +706,9 @@ def restore_from_kos(typ: str, polozka_id: int, user: User = Me, db: Session = D
     elif typ == "otazka":
         otazka = _trashed_otazka_or_404(db, polozka_id, user)
         otazka.smazano = None
+    elif typ == "kviz":
+        kviz = _trashed_kviz_or_404(db, polozka_id, user)
+        kviz.smazano = None
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý typ položky")
     db.commit()
@@ -664,6 +725,9 @@ def delete_from_kos(typ: str, polozka_id: int, user: User = Me, db: Session = DB
         if otazka.pdf_klic:
             storage.delete(otazka.pdf_klic)
         db.delete(otazka)
+    elif typ == "kviz":
+        kviz = _trashed_kviz_or_404(db, polozka_id, user)
+        db.delete(kviz)
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý typ položky")
     db.commit()
@@ -691,6 +755,16 @@ def empty_kos(user: User = Me, db: Session = DB, storage=Store):
             storage.delete(otazka.pdf_klic)
         db.delete(otazka)
 
+    db.flush()
+    kvizy = db.scalars(
+        select(Kviz)
+        .join(Otazka, Kviz.otazka_id == Otazka.id)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(Okruh.user_id == user.id, Kviz.smazano.is_not(None))
+    ).all()
+    for kviz in kvizy:
+        db.delete(kviz)
+
     db.commit()
     return {"ok": True}
 
@@ -703,7 +777,9 @@ def save_kviz_progress(
     db: Session = DB,
 ):
     otazka = get_otazka_or_404(db, otazka_id, user)
-    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    kviz = db.scalar(
+        select(Kviz).where(Kviz.otazka_id == otazka.id, Kviz.smazano.is_(None))
+    )
     if kviz is None or kviz.stav != "ready":
         raise HTTPException(status.HTTP_409_CONFLICT, "Kvíz není připravený")
     if kviz.otazky and body.index >= len(kviz.otazky):
@@ -716,7 +792,9 @@ def save_kviz_progress(
 @router.delete("/otazky/{otazka_id}/kviz/prubeh")
 def delete_kviz_progress(otazka_id: int, user: User = Me, db: Session = DB):
     otazka = get_otazka_or_404(db, otazka_id, user)
-    kviz = db.scalar(select(Kviz).where(Kviz.otazka_id == otazka.id))
+    kviz = db.scalar(
+        select(Kviz).where(Kviz.otazka_id == otazka.id, Kviz.smazano.is_(None))
+    )
     if kviz is not None and kviz.prubeh is not None:
         kviz.prubeh = None
         db.commit()
@@ -733,7 +811,8 @@ def list_kvizy(user: User = Me, db: Session = DB):
             Okruh.user_id == user.id,
             Okruh.smazano.is_(None),
             Otazka.smazano.is_(None),
-            Kviz.stav == "ready",
+            Kviz.smazano.is_(None),
+            Kviz.stav.in_(("ready", "generating")),
         )
         .order_by(Okruh.poradi, Okruh.id, Otazka.poradi, Otazka.id)
     ).all()
@@ -742,6 +821,7 @@ def list_kvizy(user: User = Me, db: Session = DB):
             otazka_id=kviz.otazka_id,
             otazka_nazev=otazka_nazev,
             okruh_nazev=okruh_nazev,
+            stav=kviz.stav,
             pocet_otazek=len(kviz.otazky),
             prubeh=kviz.prubeh,
             upraveno=kviz.upraveno,

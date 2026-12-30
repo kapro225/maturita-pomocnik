@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { FileText, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
+import { FileText, FolderOpen, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -112,6 +112,8 @@ export function KosPage() {
                   <span className='flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-foreground'>
                     {item.typ === 'okruh' ? (
                       <FolderOpen className='size-4' />
+                    ) : item.typ === 'kviz' ? (
+                      <Sparkles className='size-4' />
                     ) : (
                       <FileText className='size-4' />
                     )}
@@ -123,7 +125,9 @@ export function KosPage() {
                     <p className='mt-0.5 truncate text-xs text-muted-foreground'>
                       {item.typ === 'okruh'
                         ? `Okruh · ${otazkyText(item.pocet_otazek ?? 0)}`
-                        : `Otázka · ${item.okruh_nazev ?? ''}`}
+                        : item.typ === 'kviz'
+                          ? `Kvíz · ${item.okruh_nazev ?? ''}`
+                          : `Otázka · ${item.okruh_nazev ?? ''}`}
                       {' · '}
                       {zbyvaText(item.zbyva_sekund)}
                     </p>
