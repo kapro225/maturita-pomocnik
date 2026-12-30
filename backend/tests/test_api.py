@@ -160,3 +160,42 @@ def test_activity_is_isolated_between_accounts(seeded):
     b = new_client(seeded)
     b.post("/api/register", json={"username": "bbb", "password": "heslo123"})
     assert b.get("/api/aktivita").json() == []
+
+
+def test_activity_backfill_from_history(app):
+    from datetime import datetime, timedelta, timezone
+
+    from app.activity_backfill import backfill_all
+    from app.models import Aktivita, Okruh, Otazka, User
+
+    c = new_client(app)
+    c.post("/api/register", json={"username": "backfill", "password": "heslo123"})
+    okruh = c.post("/api/okruhy", json={"nazev": "Dějepis"}).json()
+    q1 = c.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "První"}).json()
+    c.post(f"/api/okruhy/{okruh['id']}/otazky", json={"nazev": "Druhá"})
+
+    now = datetime.now(timezone.utc)
+    with app.state.session_factory() as db:
+        user = db.query(User).filter_by(username="backfill").one()
+        okruh_row = db.get(Okruh, okruh["id"])
+        # simulace šablony zkopírované při registraci
+        user.vytvoreno = now - timedelta(days=10)
+        okruh_row.vytvoreno = user.vytvoreno
+        qs = db.query(Otazka).filter_by(okruh_id=okruh["id"]).order_by(Otazka.id).all()
+        for q in qs:
+            q.upraveno = user.vytvoreno  # nedotčené kopie
+        qs[0].upraveno = now - timedelta(days=4)  # jedna opravdu upravená
+        db.commit()
+
+    with app.state.session_factory() as db:
+        result = backfill_all(db)
+    assert "backfill" in result
+    added = result["backfill"]
+    assert list(added.keys()) == [(now - timedelta(days=4)).date()]
+
+    with app.state.session_factory() as db:
+        rows = db.query(Aktivita).all()
+        assert [(r.den, r.pocet) for r in rows] == [((now - timedelta(days=4)).date(), 1)]
+        # idempotence: podruhé už nic nepřidá
+        again = backfill_all(db)
+        assert again["backfill"] == {}
