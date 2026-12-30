@@ -18,6 +18,7 @@ from app.schemas import (
     OtazkaIn,
     OtazkaOut,
     OtazkaPatch,
+    OtazkaPrehledOut,
     RegisterIn,
 )
 
@@ -195,6 +196,27 @@ def create_otazka(okruh_id: int, body: OtazkaIn, user: User = Me, db: Session = 
     db.add(otazka)
     db.commit()
     return otazka_out(otazka)
+
+
+@router.get("/otazky", response_model=list[OtazkaPrehledOut])
+def list_vsechny_otazky(filtr: str | None = None, user: User = Me, db: Session = DB):
+    if filtr not in (None, "problem", "umim"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý filtr")
+    stmt = (
+        select(Otazka, Okruh.nazev)
+        .join(Okruh, Otazka.okruh_id == Okruh.id)
+        .where(Okruh.user_id == user.id)
+    )
+    if filtr == "problem":
+        stmt = stmt.where(Otazka.problem.is_(True))
+    elif filtr == "umim":
+        stmt = stmt.where(Otazka.umim.is_(True))
+    stmt = stmt.order_by(Okruh.poradi, Okruh.id, Otazka.poradi, Otazka.id)
+    rows = db.execute(stmt).all()
+    return [
+        OtazkaPrehledOut(**otazka_out(otazka).model_dump(), okruh_nazev=nazev)
+        for otazka, nazev in rows
+    ]
 
 
 @router.get("/otazky/{otazka_id}", response_model=OtazkaOut)

@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedProblemoveRouteImport } from './routes/_authenticated/problemove'
+import { Route as AuthenticatedNauceneRouteImport } from './routes/_authenticated/naucene'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -28,6 +30,16 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProblemoveRoute = AuthenticatedProblemoveRouteImport.update({
+  id: '/problemove',
+  path: '/problemove',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNauceneRoute = AuthenticatedNauceneRouteImport.update({
+  id: '/naucene',
+  path: '/naucene',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const errors503Route = errors503RouteImport.update({
@@ -87,6 +99,8 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/naucene': typeof AuthenticatedNauceneRoute
+  '/problemove': typeof AuthenticatedProblemoveRoute
   '/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
   '/otazka/$otazkaId': typeof AuthenticatedOtazkaOtazkaIdRoute
@@ -98,6 +112,8 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/naucene': typeof AuthenticatedNauceneRoute
+  '/problemove': typeof AuthenticatedProblemoveRoute
   '/': typeof AuthenticatedIndexRoute
   '/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
@@ -112,6 +128,8 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/naucene': typeof AuthenticatedNauceneRoute
+  '/_authenticated/problemove': typeof AuthenticatedProblemoveRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/kviz/$otazkaId': typeof AuthenticatedKvizOtazkaIdRoute
   '/_authenticated/okruh/$okruhId': typeof AuthenticatedOkruhOkruhIdRoute
@@ -127,6 +145,8 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/naucene'
+    | '/problemove'
     | '/kviz/$otazkaId'
     | '/okruh/$okruhId'
     | '/otazka/$otazkaId'
@@ -138,6 +158,8 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/naucene'
+    | '/problemove'
     | '/'
     | '/kviz/$otazkaId'
     | '/okruh/$okruhId'
@@ -151,6 +173,8 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/naucene'
+    | '/_authenticated/problemove'
     | '/_authenticated/'
     | '/_authenticated/kviz/$otazkaId'
     | '/_authenticated/okruh/$okruhId'
@@ -181,6 +205,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/problemove': {
+      id: '/_authenticated/problemove'
+      path: '/problemove'
+      fullPath: '/problemove'
+      preLoaderRoute: typeof AuthenticatedProblemoveRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/naucene': {
+      id: '/_authenticated/naucene'
+      path: '/naucene'
+      fullPath: '/naucene'
+      preLoaderRoute: typeof AuthenticatedNauceneRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/(errors)/503': {
@@ -250,6 +288,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedNauceneRoute: typeof AuthenticatedNauceneRoute
+  AuthenticatedProblemoveRoute: typeof AuthenticatedProblemoveRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedKvizOtazkaIdRoute: typeof AuthenticatedKvizOtazkaIdRoute
   AuthenticatedOkruhOkruhIdRoute: typeof AuthenticatedOkruhOkruhIdRoute
@@ -257,6 +297,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedNauceneRoute: AuthenticatedNauceneRoute,
+  AuthenticatedProblemoveRoute: AuthenticatedProblemoveRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedKvizOtazkaIdRoute: AuthenticatedKvizOtazkaIdRoute,
   AuthenticatedOkruhOkruhIdRoute: AuthenticatedOkruhOkruhIdRoute,

@@ -74,3 +74,7 @@ class KvizOut(BaseModel):
     vytvoreno: datetime
     upraveno: datetime
     otazky: list[KvizOtazkaOut]
+
+
+class OtazkaPrehledOut(OtazkaOut):
+    okruh_nazev: str

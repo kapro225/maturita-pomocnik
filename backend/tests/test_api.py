@@ -95,3 +95,38 @@ def test_delete_okruh_removes_pdf(client, tmp_path):
     client.put(f"/api/otazky/{otazka['id']}/pdf", files={"file": ("a.pdf", PDF, "application/pdf")})
     assert client.delete(f"/api/okruhy/{okruh['id']}").status_code == 200
     assert list((tmp_path / "pdf").rglob("*.pdf")) == []
+
+
+def test_filter_lists_across_okruhy(client):
+    a = client.post("/api/okruhy", json={"nazev": "A"}).json()
+    b = client.post("/api/okruhy", json={"nazev": "B"}).json()
+    q1 = client.post(f"/api/okruhy/{a['id']}/otazky", json={"nazev": "První"}).json()
+    q2 = client.post(f"/api/okruhy/{a['id']}/otazky", json={"nazev": "Druhá"}).json()
+    q3 = client.post(f"/api/okruhy/{b['id']}/otazky", json={"nazev": "Třetí"}).json()
+    client.patch(f"/api/otazky/{q1['id']}", json={"umim": True, "problem": True})
+    client.patch(f"/api/otazky/{q2['id']}", json={"umim": True})
+
+    problem = client.get("/api/otazky?filtr=problem").json()
+    assert [o["nazev"] for o in problem] == ["První"]
+    assert problem[0]["okruh_nazev"] == "A"
+
+    umim = client.get("/api/otazky?filtr=umim").json()
+    assert [o["nazev"] for o in umim] == ["První", "Druhá"]
+    assert all(o["okruh_nazev"] == "A" for o in umim)
+
+    vsechny = client.get("/api/otazky").json()
+    assert [o["nazev"] for o in vsechny] == ["První", "Druhá", "Třetí"]
+    assert client.get("/api/otazky?filtr=nesmysl").status_code == 400
+
+
+def test_filter_is_isolated_between_accounts(seeded):
+    a = new_client(seeded)
+    a.post("/api/register", json={"username": "aaa", "password": "heslo123"})
+    okruh = a.get("/api/okruhy").json()[0]["id"]
+    otazka = a.get(f"/api/okruhy/{okruh}/otazky").json()[0]["id"]
+    a.patch(f"/api/otazky/{otazka}", json={"problem": True, "umim": True})
+
+    b = new_client(seeded)
+    b.post("/api/register", json={"username": "bbb", "password": "heslo123"})
+    assert b.get("/api/otazky?filtr=problem").json() == []
+    assert b.get("/api/otazky?filtr=umim").json() == []

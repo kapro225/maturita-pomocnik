@@ -69,6 +69,7 @@ export function useCreateOtazka(okruhId: number) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
       qc.invalidateQueries({ queryKey: okruhyKey })
+      qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
     },
   })
 }
@@ -88,6 +89,7 @@ export function usePatchOtazka(okruhId: number) {
       qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
       qc.invalidateQueries({ queryKey: okruhyKey })
       qc.setQueryData(otazkaKey(otazka.id), otazka)
+      qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
     },
   })
 }
@@ -110,6 +112,7 @@ export function useUploadPdf(otazkaId: number) {
     onSuccess: (otazka) => {
       qc.setQueryData(otazkaKey(otazkaId), otazka)
       qc.invalidateQueries({ queryKey: okruhyKey })
+      qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
     },
   })
 }
@@ -121,7 +124,21 @@ export function useDeleteOtazka(okruhId: number) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: otazkyKey(okruhId) })
       qc.invalidateQueries({ queryKey: okruhyKey })
+      qc.invalidateQueries({ queryKey: ['otazky', 'seznam'] })
     },
+  })
+}
+
+export type FiltrOtazek = 'problem' | 'umim'
+
+export type OtazkaPrehled = Otazka & {
+  okruh_nazev: string
+}
+
+export function useSeznamOtazek(filtr: FiltrOtazek) {
+  return useQuery({
+    queryKey: ['otazky', 'seznam', filtr],
+    queryFn: () => api<OtazkaPrehled[]>(`/otazky?filtr=${filtr}`),
   })
 }
 
