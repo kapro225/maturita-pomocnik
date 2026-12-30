@@ -1,13 +1,11 @@
-export const BLOCK_COLORS = [
-  'bg-block-lime',
-  'bg-block-lilac',
-  'bg-block-mint',
-  'bg-block-cream',
-  'bg-block-pink',
-  'bg-block-coral',
+export const GRADIENT_TILES = [
+  'bg-[linear-gradient(135deg,#6a4cf5_0%,#a44cf0_55%,#d44df0_100%)]',
+  'bg-[linear-gradient(135deg,#d44df0_0%,#ff5577_100%)]',
+  'bg-[linear-gradient(135deg,#ff7a3d_0%,#ff5577_60%,#d44df0_100%)]',
+  'bg-[linear-gradient(135deg,#ff5577_0%,#ff7a3d_100%)]',
 ]
 
-export function blockColorFor(poradi: number) {
-  const index = Math.max(0, poradi - 1) % BLOCK_COLORS.length
-  return BLOCK_COLORS[index]
+export function gradientFor(poradi: number) {
+  const index = Math.max(0, poradi - 1) % GRADIENT_TILES.length
+  return GRADIENT_TILES[index]
 }

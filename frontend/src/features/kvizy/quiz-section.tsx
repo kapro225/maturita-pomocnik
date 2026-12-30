@@ -36,15 +36,15 @@ export function QuizSection({
   const generating = kviz?.stav === 'generating' || generate.isPending
 
   return (
-    <section className='rounded-xl bg-card p-5 shadow-[var(--shadow-card)] sm:p-6'>
+    <section className='rounded-[20px] bg-card p-5 sm:p-6'>
       <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
         <div className='flex gap-4'>
-          <span className='flex size-14 shrink-0 items-center justify-center rounded-lg bg-block-lilac text-black'>
+          <span className='flex size-14 shrink-0 items-center justify-center rounded-[15px] bg-[linear-gradient(135deg,#6a4cf5_0%,#d44df0_100%)] text-white'>
             <Sparkles className='size-6' />
           </span>
           <div className='space-y-1'>
-            <h2 className='text-xl leading-tight font-bold tracking-[-0.02em]'>Opakovací kvíz</h2>
-            <p className='max-w-xl text-sm text-muted-foreground'>
+            <h2 className='text-[22px] leading-tight font-semibold tracking-[-0.03em]'>Opakovací kvíz</h2>
+            <p className='max-w-xl text-[15px] text-muted-foreground'>
               {!maPdf
                 ? 'Nejdřív nahraj PDF, z kterého se kvíz vytvoří.'
                 : '20 otázek z tohoto PDF: 14 klikacích a 6 otevřených. Kvíz se můžeš učit opakovaně.'}
@@ -86,7 +86,7 @@ export function QuizSection({
             </Link>
           </Button>
           <Button
-            variant='outline'
+            variant='secondary'
             onClick={() => setConfirmRegenerate(true)}
             disabled={generating}
           >

@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { blockColorFor } from './colors'
+import { gradientFor } from './colors'
 import {
   useCreateOtazka,
   useDeleteOkruh,
@@ -75,50 +75,47 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
         </div>
       </Header>
 
-      <Main className='pb-20'>
+      <Main className='pb-24'>
         <Link
           to='/'
-          className='inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground'
+          className='inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground'
         >
           <ArrowLeft className='size-4' /> Všechny okruhy
         </Link>
 
-        <section className='mt-5 flex flex-col gap-5 sm:flex-row sm:items-end'>
+        <section className='mt-6 flex flex-col gap-6 sm:flex-row sm:items-end'>
           {okruh && (
             <div
               className={cn(
-                'flex size-32 shrink-0 flex-col justify-between rounded-lg p-4 text-black sm:size-40',
-                blockColorFor(okruh.poradi)
+                'flex size-32 shrink-0 flex-col justify-between rounded-[20px] p-4 text-white sm:size-44 sm:rounded-[30px] sm:p-5',
+                gradientFor(okruh.poradi)
               )}
             >
-              <span className='text-[10px] font-bold uppercase tracking-[0.14em] text-black/60'>
+              <span className='text-[11px] font-medium tracking-[0.08em] text-white/80 uppercase'>
                 Okruh {String(okruh.poradi).padStart(2, '0')}
               </span>
               <div>
-                <p className='text-4xl leading-none font-extrabold tracking-[-0.045em]'>
+                <p className='text-[42px] leading-[0.9] font-semibold tracking-[-0.05em] sm:text-5xl'>
                   {procento} %
                 </p>
-                <p className='mt-1 text-xs font-semibold text-black/65'>umím</p>
+                <p className='mt-1.5 text-sm text-white/80'>umím</p>
               </div>
             </div>
           )}
 
-          <div className='min-w-0 flex-1 space-y-2.5'>
-            <p className='text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground'>
-              Maturitní okruh
-            </p>
-            <h1 className='text-[30px] leading-[1.08] font-bold tracking-[-0.035em] sm:text-[42px]'>
+          <div className='min-w-0 flex-1 space-y-3'>
+            <h1 className='text-[36px] leading-[1.0] font-semibold tracking-[-0.045em] sm:text-[56px]'>
               {okruh?.nazev ?? 'Okruh'}
             </h1>
             {okruh && (
-              <p className='text-sm text-muted-foreground'>
+              <p className='text-[15px] text-muted-foreground'>
                 {okruh.pocet} otázek
                 {okruh.pocet > 0 && ` · umím ${okruh.umim} z ${okruh.pocet}`}
                 {okruh.problem > 0 && ` · ${okruh.problem} problémových`}
               </p>
             )}
             <div className='flex flex-wrap gap-2 pt-1'>
-              <Button variant='ghost' size='sm' onClick={() => setConfirmDelete(true)}>
+              <Button variant='secondary' size='sm' onClick={() => setConfirmDelete(true)}>
                 <Trash2 /> Smazat okruh
               </Button>
             </div>
@@ -126,25 +123,25 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
         </section>
 
         {isLoading ? (
-          <div className='mt-7 space-y-2'>
+          <div className='mt-9 space-y-2'>
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className='h-12 rounded-lg' />
+              <Skeleton key={i} className='h-12 rounded-[10px]' />
             ))}
           </div>
         ) : otazky?.length === 0 ? (
-          <div className='mt-7 rounded-xl bg-card p-8 text-center shadow-[var(--shadow-card)]'>
-            <p className='text-base font-bold'>Zatím tu nejsou žádné otázky.</p>
+          <div className='mt-9 rounded-[20px] bg-card p-8 text-center'>
+            <p className='text-lg font-medium tracking-[-0.02em]'>Zatím tu nejsou žádné otázky.</p>
             <p className='mt-1 text-sm text-muted-foreground'>Přidej první níže.</p>
           </div>
         ) : (
-          <div className='mt-7 rounded-xl bg-card p-2 shadow-[var(--shadow-card)] sm:p-3'>
+          <div className='mt-9 rounded-[20px] bg-card p-2 sm:p-3'>
             <ul className='space-y-0.5'>
               {otazky?.map((otazka, index) => (
                 <li
                   key={otazka.id}
-                  className='group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-accent'
+                  className='group flex items-center gap-3 rounded-[10px] px-3 py-3 transition-colors hover:bg-accent'
                 >
-                  <span className='hidden w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground sm:block'>
+                  <span className='hidden w-5 shrink-0 text-right text-[13px] tabular-nums text-muted-foreground sm:block'>
                     {index + 1}
                   </span>
                   <Checkbox
@@ -157,7 +154,7 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                   <Link
                     to='/otazka/$otazkaId'
                     params={{ otazkaId: String(otazka.id) }}
-                    className='min-w-0 flex-1 truncate text-[15px] leading-snug font-semibold tracking-[-0.005em] hover:underline hover:underline-offset-4'
+                    className='min-w-0 flex-1 truncate text-[15px] leading-snug font-medium tracking-[-0.01em] hover:underline hover:underline-offset-4'
                   >
                     {otazka.nazev}
                   </Link>
@@ -167,10 +164,7 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                       aria-label='Má PDF'
                     />
                   ) : (
-                    <Badge
-                      variant='outline'
-                      className='hidden shrink-0 text-muted-foreground sm:inline-flex'
-                    >
+                    <Badge variant='outline' className='hidden shrink-0 border-border text-muted-foreground sm:inline-flex'>
                       bez PDF
                     </Badge>
                   )}
@@ -190,7 +184,7 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
                     className={cn(
                       'size-9 shrink-0',
                       otazka.problem
-                        ? '!bg-accent-magenta !text-white hover:!bg-accent-magenta/90'
+                        ? '!bg-[#ff5577] !text-white hover:!bg-[#ff5577]/90'
                         : 'text-muted-foreground'
                     )}
                     aria-label='Problémová otázka'
@@ -208,17 +202,16 @@ export function OkruhPage({ okruhId }: { okruhId: number }) {
           </div>
         )}
 
-        <form
-          onSubmit={handleCreate}
-          className='mt-6 rounded-xl bg-card p-5 shadow-[var(--shadow-card)] sm:p-6'
-        >
+        <form onSubmit={handleCreate} className='mt-6 rounded-[20px] bg-card p-5 sm:p-6'>
           <div className='flex items-center gap-3'>
-            <span className='flex size-10 shrink-0 items-center justify-center rounded-lg bg-block-lime text-black'>
+            <span className='flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-foreground'>
               <Plus className='size-5' />
             </span>
             <div>
-              <h2 className='text-lg leading-tight font-bold tracking-[-0.015em]'>Přidat otázku</h2>
-              <p className='text-[13px] text-muted-foreground'>
+              <h2 className='text-lg leading-tight font-semibold tracking-[-0.02em]'>
+                Přidat otázku
+              </h2>
+              <p className='text-sm text-muted-foreground'>
                 PDF k ní nahraješ až na stránce otázky.
               </p>
             </div>

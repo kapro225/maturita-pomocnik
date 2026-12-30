@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { blockColorFor } from '@/features/okruhy/colors'
+import { gradientFor } from '@/features/okruhy/colors'
 import { useOkruhy, useOtazka, useUploadPdf } from '@/features/okruhy/hooks'
 import { PdfViewer } from './pdf-viewer'
 import { QuizSection } from '@/features/kvizy/quiz-section'
@@ -47,7 +47,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
   const pdfUrl = `/api/otazky/${otazkaId}/pdf`
   const pdfVersion = otazka ? `${pdfUrl}?v=${encodeURIComponent(otazka.upraveno)}` : pdfUrl
   const okruh = okruhy?.find((o) => o.id === otazka?.okruh_id)
-  const coverColor = okruh ? blockColorFor(okruh.poradi) : 'bg-block-lilac'
+  const gradient = okruh ? gradientFor(okruh.poradi) : 'bg-[linear-gradient(135deg,#6a4cf5_0%,#d44df0_100%)]'
 
   return (
     <>
@@ -57,16 +57,16 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
         </div>
       </Header>
 
-      <Main className='pb-20'>
+      <Main className='pb-24'>
         {isLoading || !otazka ? (
-          <Skeleton className='h-56 rounded-xl' />
+          <Skeleton className='h-56 rounded-[20px]' />
         ) : (
           <div className='space-y-6'>
-            <div className='space-y-4'>
+            <div className='space-y-5'>
               <Link
                 to='/okruh/$okruhId'
                 params={{ okruhId: String(otazka.okruh_id) }}
-                className='inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground'
+                className='inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground'
               >
                 <ArrowLeft className='size-4' /> {okruh?.nazev ?? 'Zpět na okruh'}
               </Link>
@@ -74,21 +74,21 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
               <div className='flex items-end gap-4 sm:gap-5'>
                 <div
                   className={cn(
-                    'flex size-20 shrink-0 flex-col justify-between rounded-lg p-3 text-black sm:size-28 sm:p-3.5',
-                    coverColor
+                    'flex size-24 shrink-0 flex-col justify-between rounded-[20px] p-3.5 text-white sm:size-32 sm:p-4',
+                    gradient
                   )}
                 >
-                  <span className='text-[9px] font-bold uppercase tracking-[0.14em] text-black/60 sm:text-[10px]'>
+                  <span className='text-[10px] font-medium tracking-[0.08em] text-white/80 uppercase'>
                     Otázka
                   </span>
-                  <FileText className='size-7 sm:size-9' strokeWidth={1.75} />
+                  <FileText className='size-8 sm:size-10' strokeWidth={1.6} />
                 </div>
-                <div className='min-w-0 space-y-1.5 pb-0.5'>
-                  <h1 className='text-[24px] leading-[1.1] font-bold tracking-[-0.035em] sm:text-[38px]'>
+                <div className='min-w-0 space-y-2 pb-0.5'>
+                  <h1 className='text-[28px] leading-[1.02] font-semibold tracking-[-0.045em] sm:text-[48px]'>
                     {otazka.nazev}
                   </h1>
                   {otazka.ma_pdf && otazka.pdf_nazev && (
-                    <p className='truncate text-xs text-muted-foreground'>{otazka.pdf_nazev}</p>
+                    <p className='truncate text-[13px] text-muted-foreground'>{otazka.pdf_nazev}</p>
                   )}
                 </div>
               </div>
@@ -99,7 +99,7 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
             {otazka.ma_pdf ? (
               <section className='space-y-3'>
                 <div className='flex flex-wrap items-center justify-between gap-3'>
-                  <h2 className='text-base font-bold tracking-[-0.01em]'>Vypracování</h2>
+                  <h2 className='text-lg font-semibold tracking-[-0.02em]'>Vypracování</h2>
                   <div className='flex flex-wrap items-center gap-2'>
                     <Button asChild size='sm'>
                       <a href={pdfUrl} target='_blank' rel='noreferrer'>
@@ -116,27 +116,24 @@ export function OtazkaPage({ otazkaId }: { otazkaId: number }) {
                     </Button>
                   </div>
                 </div>
-                <div className='rounded-xl bg-card p-2 shadow-[var(--shadow-card)] sm:p-3'>
+                <div className='rounded-[20px] bg-card p-2 sm:p-3'>
                   <PdfViewer url={pdfVersion} />
                 </div>
               </section>
             ) : (
-              <div className='flex flex-col items-start gap-4 rounded-xl bg-card p-6 shadow-[var(--shadow-card)] sm:p-8'>
-                <span className='flex size-14 items-center justify-center rounded-lg bg-block-cream text-black'>
+              <div className='flex flex-col items-start gap-4 rounded-[20px] bg-card p-6 sm:p-8'>
+                <span className='flex size-14 items-center justify-center rounded-[15px] bg-secondary text-foreground'>
                   <FileText className='size-6' />
                 </span>
-                <div className='space-y-1'>
-                  <p className='text-xl leading-snug font-bold tracking-[-0.02em]'>
+                <div className='space-y-1.5'>
+                  <p className='text-[22px] leading-snug font-semibold tracking-[-0.025em]'>
                     PDF s vypracováním zatím není nahrané
                   </p>
-                  <p className='max-w-md text-sm text-muted-foreground'>
+                  <p className='max-w-md text-[15px] text-muted-foreground'>
                     Nahraj ho a budeš ho mít po ruce i v telefonu.
                   </p>
                 </div>
-                <Button
-                  onClick={() => inputRef.current?.click()}
-                  disabled={upload.isPending}
-                >
+                <Button onClick={() => inputRef.current?.click()} disabled={upload.isPending}>
                   <FileUp /> {upload.isPending ? 'Nahrávám…' : 'Nahrát PDF'}
                 </Button>
               </div>

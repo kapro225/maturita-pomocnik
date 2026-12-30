@@ -8,8 +8,8 @@ export function SignIn() {
   return (
     <AuthLayout>
       <div className='space-y-2'>
-        <h2 className='text-3xl font-extrabold tracking-[-0.035em]'>Přihlas se</h2>
-        <p className='text-[15px] text-muted-foreground'>
+        <h2 className='text-[32px] leading-tight font-semibold tracking-[-0.04em]'>Přihlas se</h2>
+        <p className='text-[15px] leading-snug text-muted-foreground'>
           Přihlas se jménem a heslem, nebo si během chvilky vytvoř účet.
         </p>
       </div>

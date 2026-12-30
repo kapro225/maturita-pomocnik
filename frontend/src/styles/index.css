@@ -16,20 +16,27 @@
   body {
     @apply min-h-svh w-full bg-background font-sans text-foreground antialiased has-[div[data-variant='inset']]:bg-sidebar;
     font-weight: 400;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.15px;
+    font-feature-settings:
+      'cv01' on,
+      'cv05' on,
+      'cv09' on,
+      'cv11' on,
+      'ss03' on,
+      'ss07' on;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-weight: 600;
+    letter-spacing: -0.03em;
   }
 
   strong,
   b {
-    font-weight: 700;
+    font-weight: 600;
   }
 
   /* Override Radix scroll locking for sticky headers */

@@ -30,7 +30,7 @@ export function AppSidebar() {
                     Maturitní pomocník
                   </span>
                   <span className='truncate text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground'>
-                    Studijní poznámky
+                    Osobní studium
                   </span>
                 </span>
               </Link>

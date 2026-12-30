@@ -11,9 +11,9 @@ import { cn } from '@/lib/utils'
 import { useKviz, useOtazka, type KvizOtazka } from '@/features/okruhy/hooks'
 
 const LETTERS = ['A', 'B', 'C', 'D']
-const BLACK_PILL = 'bg-black text-white hover:bg-black/80 dark:bg-black dark:text-white dark:hover:bg-black/80'
-const OUTLINE_ON_PASTEL =
-  'border border-black/20 text-black hover:bg-black/10 dark:border-black/20 dark:bg-transparent dark:text-black dark:hover:bg-black/10'
+const WHITE_PILL = 'bg-white text-black hover:bg-white/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
+const GLASS_PILL = 'bg-white/15 text-white hover:bg-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25'
+const CORAL = '#ff5577'
 
 function KvizPlayer({
   otazky,
@@ -58,18 +58,20 @@ function KvizPlayer({
     const correct = results.filter(Boolean).length
     const percent = Math.round((correct / total) * 100)
     return (
-      <div className='mx-auto max-w-2xl rounded-xl bg-block-lime p-8 text-black shadow-[var(--shadow-card)] sm:p-10'>
-        <p className='text-[11px] font-bold uppercase tracking-[0.14em] text-black/60'>Výsledek</p>
-        <h2 className='mt-2 text-3xl leading-none font-bold tracking-[-0.03em]'>Hotovo!</h2>
-        <p className='mt-7 text-7xl leading-none font-extrabold tracking-[-0.05em] sm:text-8xl'>
+      <div className='mx-auto max-w-2xl rounded-[30px] bg-[linear-gradient(135deg,#6a4cf5_0%,#a44cf0_50%,#d44df0_100%)] p-8 text-white sm:p-10'>
+        <p className='text-[13px] font-medium text-white/75'>Výsledek</p>
+        <h2 className='mt-2 text-[32px] leading-none font-semibold tracking-[-0.04em]'>
+          Hotovo!
+        </h2>
+        <p className='mt-8 text-7xl leading-[0.9] font-semibold tracking-[-0.055em] sm:text-8xl'>
           {correct} / {total}
         </p>
-        <p className='mt-4 text-base font-medium text-black/70'>Úspěšnost {percent} %</p>
+        <p className='mt-5 text-base text-white/80'>Úspěšnost {percent} %</p>
         <div className='mt-8 flex flex-wrap gap-2'>
-          <Button onClick={restart} className={BLACK_PILL}>
+          <Button onClick={restart} className={WHITE_PILL}>
             <RotateCcw /> Zkusit znovu
           </Button>
-          <Button asChild className={OUTLINE_ON_PASTEL}>
+          <Button asChild className={GLASS_PILL}>
             <Link to='/otazka/$otazkaId' params={{ otazkaId: String(otazkaId) }}>
               Zpět na otázku
             </Link>
@@ -84,12 +86,12 @@ function KvizPlayer({
 
   return (
     <div className='mx-auto max-w-2xl space-y-6'>
-      <div className='space-y-2.5'>
+      <div className='space-y-3'>
         <div className='flex items-center justify-between gap-4'>
-          <span className='text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground'>
+          <span className='text-[13px] font-medium text-muted-foreground'>
             Otázka {index + 1} z {total}
           </span>
-          <Badge variant='outline'>{isChoice ? 'Výběr z možností' : 'Otevřená otázka'}</Badge>
+          <Badge>{isChoice ? 'Výběr z možností' : 'Otevřená otázka'}</Badge>
         </div>
         <div className='h-1.5 w-full overflow-hidden rounded-full bg-secondary'>
           <div
@@ -99,12 +101,12 @@ function KvizPlayer({
         </div>
       </div>
 
-      <h2 className='text-[24px] leading-[1.2] font-bold tracking-[-0.03em] sm:text-[32px]'>
+      <h2 className='text-[26px] leading-[1.15] font-semibold tracking-[-0.035em] sm:text-[34px]'>
         {question.text}
       </h2>
 
       {isChoice ? (
-        <div className='space-y-2'>
+        <div className='space-y-2.5'>
           {options.map((option, i) => {
             const isCorrect = i === question.spravna
             const isSelected = i === selected
@@ -118,26 +120,27 @@ function KvizPlayer({
                   setRevealed(true)
                 }}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-lg bg-card p-4 text-left text-[15px] font-medium shadow-[var(--shadow-card)] transition-all sm:text-base',
+                  'flex w-full items-start gap-3 rounded-[15px] bg-card p-4 text-left text-[15px] font-medium tracking-[-0.01em] transition-all',
                   !revealed && 'hover:bg-accent',
-                  revealed && isCorrect && 'bg-block-lime text-black',
-                  revealed && isSelected && !isCorrect && 'bg-block-pink text-black',
-                  revealed && !isCorrect && !isSelected && 'opacity-45'
+                  revealed && isCorrect && 'bg-success text-black',
+                  revealed && isSelected && !isCorrect && 'bg-[#ff5577] text-white',
+                  revealed && !isCorrect && !isSelected && 'opacity-40'
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                    'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                     !revealed && 'bg-secondary text-secondary-foreground',
-                    revealed && (isCorrect || isSelected) && 'bg-black text-white'
+                    revealed && isCorrect && 'bg-black/10 text-black',
+                    revealed && isSelected && !isCorrect && 'bg-white/20 text-white'
                   )}
                 >
                   {LETTERS[i] ?? i + 1}
                 </span>
                 <span className='pt-0.5'>{option}</span>
-                {revealed && isCorrect && <Check className='ms-auto size-5 shrink-0' strokeWidth={3} />}
+                {revealed && isCorrect && <Check className='ms-auto size-5 shrink-0' strokeWidth={2.5} />}
                 {revealed && isSelected && !isCorrect && (
-                  <X className='ms-auto size-5 shrink-0' strokeWidth={3} />
+                  <X className='ms-auto size-5 shrink-0' strokeWidth={2.5} />
                 )}
               </button>
             )
@@ -151,7 +154,7 @@ function KvizPlayer({
               onChange={(e) => setOpenText(e.target.value)}
               placeholder='Napiš odpověď vlastními slovy…'
               rows={5}
-              className='w-full rounded-lg bg-secondary p-4 text-[15px] outline-none placeholder:text-muted-foreground/75 focus-visible:ring-2 focus-visible:ring-primary/60'
+              className='w-full rounded-[15px] border border-border bg-card p-4 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-accent-blue focus-visible:ring-2 focus-visible:ring-accent-blue/20'
             />
             <Button onClick={() => setRevealed(true)}>Zobrazit vzorovou odpověď</Button>
           </div>
@@ -159,57 +162,41 @@ function KvizPlayer({
       )}
 
       {revealed && (
-        <div
-          className={cn(
-            'space-y-4 rounded-xl p-5 sm:p-6',
-            isChoice
-              ? 'bg-card text-card-foreground shadow-[var(--shadow-card)]'
-              : 'bg-block-cream text-black shadow-[var(--shadow-card)]'
-          )}
-        >
+        <div className='space-y-5 rounded-[20px] bg-card p-5 sm:p-6'>
           {isChoice ? (
-            <p className='text-lg font-bold tracking-[-0.015em]'>
+            <p
+              className='text-lg font-semibold tracking-[-0.02em]'
+              style={{ color: selected === question.spravna ? 'var(--success)' : CORAL }}
+            >
               {selected === question.spravna
                 ? 'Správně!'
                 : `Špatně. Správná odpověď je ${LETTERS[question.spravna ?? 0]}.`}
             </p>
           ) : (
             <div className='space-y-1.5'>
-              <p className='text-[11px] font-bold uppercase tracking-[0.14em] text-black/55'>
-                Vzorová odpověď
-              </p>
+              <p className='text-[12px] font-medium text-muted-foreground'>Vzorová odpověď</p>
               <p className='text-[15px] leading-relaxed'>{question.vzorova_odpoved}</p>
             </div>
           )}
           {question.vysvetleni && (
-            <div className='space-y-1.5 border-t border-current/10 pt-4'>
-              <p
-                className={cn(
-                  'text-[11px] font-bold uppercase tracking-[0.14em]',
-                  isChoice ? 'text-muted-foreground' : 'text-black/55'
-                )}
-              >
-                Vysvětlení
-              </p>
+            <div className='space-y-1.5 border-t border-border pt-4'>
+              <p className='text-[12px] font-medium text-muted-foreground'>Vysvětlení</p>
               <p className='text-[15px] leading-relaxed'>{question.vysvetleni}</p>
             </div>
           )}
 
           {isChoice ? (
-            <Button
-              onClick={() => next(selected === question.spravna)}
-              className={BLACK_PILL}
-            >
+            <Button onClick={() => next(selected === question.spravna)}>
               {index + 1 >= total ? 'Dokončit' : 'Další'}
             </Button>
           ) : (
-            <div className='space-y-3 border-t border-black/10 pt-4'>
-              <p className='text-[15px] font-bold'>Uměl/a jsi to?</p>
+            <div className='space-y-3 border-t border-border pt-4'>
+              <p className='text-[15px] font-medium'>Uměl/a jsi to?</p>
               <div className='flex flex-wrap gap-2'>
-                <Button onClick={() => next(true)} className={BLACK_PILL}>
+                <Button onClick={() => next(true)}>
                   <Check /> Ano, umím
                 </Button>
-                <Button onClick={() => next(false)} className={OUTLINE_ON_PASTEL}>
+                <Button variant='secondary' onClick={() => next(false)}>
                   <X /> Ne, ještě ne
                 </Button>
               </div>
@@ -233,29 +220,31 @@ export function KvizPage({ otazkaId }: { otazkaId: number }) {
         </div>
       </Header>
 
-      <Main className='pb-20'>
-        <div className='mx-auto mb-6 max-w-2xl space-y-2.5'>
+      <Main className='pb-24'>
+        <div className='mx-auto mb-7 max-w-2xl space-y-3'>
           <Link
             to='/otazka/$otazkaId'
             params={{ otazkaId: String(otazkaId) }}
-            className='inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground'
+            className='inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground'
           >
             <ArrowLeft className='size-4' /> Zpět na otázku
           </Link>
-          <h1 className='text-[24px] leading-[1.12] font-bold tracking-[-0.03em] sm:text-[32px]'>
+          <h1 className='text-[28px] leading-[1.05] font-semibold tracking-[-0.04em] sm:text-[40px]'>
             Kvíz: {otazka?.nazev ?? ''}
           </h1>
         </div>
 
         {loadingOtazka || loadingKviz ? (
-          <Skeleton className='mx-auto h-64 max-w-2xl rounded-xl' />
+          <Skeleton className='mx-auto h-64 max-w-2xl rounded-[20px]' />
         ) : !kviz || kviz.stav === 'generating' ? (
-          <div className='mx-auto max-w-2xl rounded-xl bg-card p-10 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]'>
+          <div className='mx-auto max-w-2xl rounded-[20px] bg-card p-10 text-center text-[15px] text-muted-foreground'>
             Kvíz se ještě generuje. Vrať se na otázku a chvíli počkej.
           </div>
         ) : kviz.stav === 'error' ? (
-          <div className='mx-auto max-w-2xl space-y-2 rounded-xl bg-card p-10 text-center shadow-[var(--shadow-card)]'>
-            <p className='font-bold text-destructive'>{kviz.chyba ?? 'Kvíz se nepodařilo vytvořit.'}</p>
+          <div className='mx-auto max-w-2xl space-y-2 rounded-[20px] bg-card p-10 text-center'>
+            <p className='font-medium text-destructive'>
+              {kviz.chyba ?? 'Kvíz se nepodařilo vytvořit.'}
+            </p>
             <p className='text-sm text-muted-foreground'>
               Zkus ho vygenerovat znovu na stránce otázky.
             </p>

@@ -1,106 +1,84 @@
-/* Spotify-inspired aplikace (design-md/spotify) s původní paletou:
-   pastelové bloky, tmavě indigová a akcenty zůstávají. */
+/* Framer-inspired design (design-md/framer): tmavé plátno, bílé pilulky,
+   uhlíkové plochy a gradientové spotlight karty. Světlý režim je inverzní adaptace. */
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   --background: #ffffff;
-  --foreground: #000000;
-  --card: #f7f7f5;
-  --card-foreground: #000000;
+  --foreground: #090909;
+  --card: #f4f4f2;
+  --card-foreground: #090909;
   --popover: #ffffff;
-  --popover-foreground: #000000;
-  --primary: #000000;
+  --popover-foreground: #090909;
+  --primary: #090909;
   --primary-foreground: #ffffff;
-  --secondary: #f1f1ee;
-  --secondary-foreground: #000000;
-  --muted: #f1f1ee;
-  --muted-foreground: #5c5c5c;
-  --accent: #eeeeea;
-  --accent-foreground: #000000;
+  --secondary: #ecece9;
+  --secondary-foreground: #090909;
+  --muted: #ecece9;
+  --muted-foreground: #666666;
+  --accent: #ecece9;
+  --accent-foreground: #090909;
   --destructive: #c2185b;
-  --border: #e6e6e6;
-  --input: transparent;
-  --ring: #000000;
+  --border: #e2e2de;
+  --input: #d6d6d1;
+  --ring: #0070d1;
 
-  /* Figma pastelové bloky a akcenty */
-  --block-lime: #dceeb1;
-  --block-lilac: #c5b0f4;
-  --block-cream: #f4ecd6;
-  --block-pink: #efd4d4;
-  --block-mint: #c8e6cd;
-  --block-coral: #f3c9b6;
-  --block-navy: #1f1d3d;
-  --accent-magenta: #ff3d8b;
-  --success: #1ea64a;
-
-  --chart-1: #dceeb1;
-  --chart-2: #c5b0f4;
-  --chart-3: #c8e6cd;
-  --chart-4: #f4ecd6;
-  --chart-5: #f3c9b6;
+  --accent-blue: #0070d1;
+  --success: #16a34a;
+  --grad-magenta: #d44df0;
+  --grad-violet: #6a4cf5;
+  --grad-orange: #ff7a3d;
+  --grad-coral: #ff5577;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #000000;
-  --sidebar-primary: #000000;
+  --sidebar-foreground: #090909;
+  --sidebar-primary: #090909;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f1ee;
-  --sidebar-accent-foreground: #000000;
-  --sidebar-border: #ecece8;
-  --sidebar-ring: #000000;
+  --sidebar-accent: #f1f1ef;
+  --sidebar-accent-foreground: #090909;
+  --sidebar-border: #e5e5e2;
+  --sidebar-ring: #0070d1;
 
-  --shadow-card: 0 4px 12px rgba(15, 14, 32, 0.06);
-  --shadow-float: 0 8px 24px rgba(15, 14, 32, 0.16);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.16), inset 0 0.5px 0 rgba(0, 0, 0, 0.06);
 }
 
 .dark {
-  --background: #0f0e20;
+  --background: #090909;
   --foreground: #ffffff;
-  --card: #18172e;
+  --card: #141414;
   --card-foreground: #ffffff;
-  --popover: #211f3c;
+  --popover: #1c1c1c;
   --popover-foreground: #ffffff;
-  --primary: #dceeb1;
+  --primary: #ffffff;
   --primary-foreground: #000000;
-  --secondary: #1f1d38;
+  --secondary: #1c1c1c;
   --secondary-foreground: #ffffff;
-  --muted: #1f1d38;
-  --muted-foreground: #b3b0c8;
-  --accent: #262445;
+  --muted: #1c1c1c;
+  --muted-foreground: #999999;
+  --accent: #1c1c1c;
   --accent-foreground: #ffffff;
-  --destructive: #ff5c8a;
-  --border: #2e2c4a;
-  --input: transparent;
-  --ring: #dceeb1;
+  --destructive: #d93a5a;
+  --border: #262626;
+  --input: #2a2a2a;
+  --ring: #0099ff;
 
-  /* Pastelové bloky zůstávají světlé (sticky notes / album art na tmavém stole). */
-  --block-lime: #dceeb1;
-  --block-lilac: #c5b0f4;
-  --block-cream: #f4ecd6;
-  --block-pink: #efd4d4;
-  --block-mint: #c8e6cd;
-  --block-coral: #f3c9b6;
-  --block-navy: #1f1d3d;
-  --accent-magenta: #ff3d8b;
-  --success: #5fd38a;
+  --accent-blue: #0099ff;
+  --success: #22c55e;
+  --grad-magenta: #d44df0;
+  --grad-violet: #6a4cf5;
+  --grad-orange: #ff7a3d;
+  --grad-coral: #ff5577;
 
-  --chart-1: #dceeb1;
-  --chart-2: #c5b0f4;
-  --chart-3: #c8e6cd;
-  --chart-4: #f4ecd6;
-  --chart-5: #f3c9b6;
-
-  --sidebar: #0b0a18;
+  --sidebar: #090909;
   --sidebar-foreground: #ffffff;
-  --sidebar-primary: #dceeb1;
+  --sidebar-primary: #ffffff;
   --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #1f1d38;
+  --sidebar-accent: #141414;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f1d38;
-  --sidebar-ring: #dceeb1;
+  --sidebar-border: #1a1a1a;
+  --sidebar-ring: #0099ff;
 
-  --shadow-card: 0 8px 16px rgba(0, 0, 0, 0.3);
-  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
 }
 
 @theme inline {
@@ -110,9 +88,9 @@
   --font-mono: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-md: 10px;
+  --radius-lg: 15px;
+  --radius-xl: 20px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -132,20 +110,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-block-lime: var(--block-lime);
-  --color-block-lilac: var(--block-lilac);
-  --color-block-cream: var(--block-cream);
-  --color-block-pink: var(--block-pink);
-  --color-block-mint: var(--block-mint);
-  --color-block-coral: var(--block-coral);
-  --color-block-navy: var(--block-navy);
-  --color-accent-magenta: var(--accent-magenta);
+  --color-accent-blue: var(--accent-blue);
   --color-success: var(--success);
+  --color-grad-magenta: var(--grad-magenta);
+  --color-grad-violet: var(--grad-violet);
+  --color-grad-orange: var(--grad-orange);
+  --color-grad-coral: var(--grad-coral);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -154,6 +124,5 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
 }

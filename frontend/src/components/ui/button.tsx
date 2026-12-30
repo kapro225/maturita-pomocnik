@@ -4,24 +4,24 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-xs font-bold tracking-[0.08em] uppercase transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm leading-none font-medium tracking-[-0.01em] transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:brightness-95 active:scale-[0.97]',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97]',
         destructive:
-          'bg-destructive text-white hover:brightness-110 active:scale-[0.97] focus-visible:ring-destructive/20',
+          'bg-destructive text-white hover:bg-destructive/90 active:scale-[0.97] focus-visible:ring-destructive/20',
         outline:
-          'border border-foreground/20 bg-transparent text-foreground hover:border-foreground/40 hover:bg-accent',
+          'bg-secondary text-secondary-foreground hover:bg-accent active:scale-[0.97]',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-accent',
+          'bg-secondary text-secondary-foreground hover:bg-accent active:scale-[0.97]',
         ghost: 'text-muted-foreground hover:bg-accent hover:text-foreground',
-        link: 'text-foreground underline underline-offset-4 hover:opacity-70',
+        link: 'text-accent-blue underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-5 py-2',
-        sm: 'h-8 gap-1.5 px-4',
-        lg: 'h-12 px-7 text-[13px]',
+        default: 'h-10 px-4 py-2.5',
+        sm: 'h-8 gap-1.5 px-3',
+        lg: 'h-12 px-5',
         icon: 'size-10 shrink-0 px-0',
       },
     },
