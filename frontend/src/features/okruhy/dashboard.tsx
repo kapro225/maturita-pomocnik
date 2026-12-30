@@ -30,6 +30,7 @@ export function Dashboard() {
   const celkem = data?.reduce((sum, o) => sum + o.pocet, 0) ?? 0
   const umim = data?.reduce((sum, o) => sum + o.umim, 0) ?? 0
   const problem = data?.reduce((sum, o) => sum + o.problem, 0) ?? 0
+  const dniDoMaturity = daysUntilMaturita()
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -85,6 +86,8 @@ export function Dashboard() {
           <ProgressRing
             percent={celkem ? Math.round((umim / celkem) * 100) : 0}
           />
+
+          <MaturitaCountdown days={dniDoMaturity} />
         </div>
 
         {isLoading ? (
@@ -238,5 +241,45 @@ function ProgressRing({ percent }: { percent: number }) {
       </div>
       <span className='text-sm text-muted-foreground'>umíš</span>
     </div>
+  )
+}
+
+
+// Nejčasnější termín jarní maturity 2027
+const MATURITA_DATE = new Date(2027, 4, 16)
+
+function daysUntilMaturita(): number {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.ceil((MATURITA_DATE.getTime() - today.getTime()) / 86_400_000)
+}
+
+function MaturitaCountdown({ days }: { days: number }) {
+  const suffix = days === 1 ? 'den' : days >= 2 && days <= 4 ? 'dny' : 'dní'
+
+  return (
+    <p className='text-sm text-muted-foreground sm:ms-auto'>
+      {days > 0 ? (
+        <>
+          Maturita přibližně za{' '}
+          <span className='text-[17px] font-semibold tracking-[-0.02em] text-accent-blue tabular-nums'>
+            {days}
+          </span>{' '}
+          {suffix}
+        </>
+      ) : days === 0 ? (
+        <>
+          Maturita je <span className='font-semibold text-accent-blue'>dnes</span>
+        </>
+      ) : (
+        <>
+          Maturita byla před{' '}
+          <span className='text-[17px] font-semibold tracking-[-0.02em] text-accent-blue tabular-nums'>
+            {Math.abs(days)}
+          </span>{' '}
+          {Math.abs(days) === 1 ? 'dnem' : 'dny'}
+        </>
+      )}
+    </p>
   )
 }
