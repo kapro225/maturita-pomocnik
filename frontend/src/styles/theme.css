@@ -47,24 +47,24 @@
 }
 
 .dark {
-  /* Původní tmavá indigová paleta karet, plocha je černá */
+  /* Černé pozadí, grafitové karty a rámečky, limetkové akcenty */
   --background: #090909;
   --foreground: #ffffff;
-  --card: #18172e;
+  --card: #1e1e21;
   --card-foreground: #ffffff;
-  --popover: #211f3c;
+  --popover: #232327;
   --popover-foreground: #ffffff;
   --primary: #dceeb1;
   --primary-foreground: #000000;
-  --secondary: #1f1d38;
+  --secondary: #26262a;
   --secondary-foreground: #ffffff;
-  --muted: #1f1d38;
-  --muted-foreground: #b3b0c8;
-  --accent: #262445;
+  --muted: #26262a;
+  --muted-foreground: #a1a1aa;
+  --accent: #2a2a2f;
   --accent-foreground: #ffffff;
   --destructive: #ff5c8a;
-  --border: #2e2c4a;
-  --input: #2e2c4a;
+  --border: #333338;
+  --input: #3a3a40;
   --ring: #dceeb1;
 
   --accent-blue: #0099ff;
@@ -82,9 +82,9 @@
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #dceeb1;
   --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #1f1d38;
+  --sidebar-accent: #1e1e21;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f1d38;
+  --sidebar-border: #1f1f22;
   --sidebar-ring: #dceeb1;
 
   --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
